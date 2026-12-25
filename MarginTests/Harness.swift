@@ -100,15 +100,15 @@ final class AppHarness {
     func pressReturn() { press("return") }
     func pressEscape() { press("escape") }
 
-    /// Types into whatever has focus.
+    /// Types into whatever has focus. A real key event ends with a closed undo step, so this closes it as well.
     func type(_ text: String) {
-        (panel.firstResponder as? NSTextView)?.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
-    }
-
-    /// Runs the event loop once, which closes the current undo step. AppKit does this between two real events.
-    func endEvent() {
-        RunLoop.main.run(mode: .default, before: .now)
-        #expect(editor.textView.undoManager?.groupingLevel == 0)
+        guard let view = panel.firstResponder as? NSTextView else { return }
+        let history = view.undoManager
+        history?.groupsByEvent = false
+        history?.beginUndoGrouping()
+        view.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+        history?.endUndoGrouping()
+        history?.groupsByEvent = true
     }
 
     func wait(_ message: String = "", sourceLocation: SourceLocation = #_sourceLocation, until condition: () -> Bool) async {

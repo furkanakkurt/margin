@@ -307,7 +307,6 @@ extension AppTests {
         await app.open(day.string)
         app.editor.textView.setSelectedRange(NSRange(location: 6, length: 0))
         app.type("unsaved")
-        app.endEvent()
 
         app.workspace.showCapture(capture)
         let sheet = try #require(app.overlay as? CaptureSheet)
