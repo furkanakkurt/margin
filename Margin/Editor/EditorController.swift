@@ -161,6 +161,14 @@ final class EditorController: NSObject, DocumentEditor, NSTextViewDelegate {
         if let edit = toggleEdit(at: caret) { apply(edit) }
     }
 
+    func toggleBold() {
+        guard let edit = MarkdownEditing.toggleBold(
+            in: textView.string as NSString, selection: textView.selectedRange(), lines: styler.lines
+        ) else { return }
+        // Only the cursor moves when the bold text ends here. That is not a change to undo or save.
+        if edit.range.length == 0, edit.replacement.isEmpty { textView.setSelectedRange(edit.selection) } else { apply(edit) }
+    }
+
     private func toggleEdit(at index: Int) -> TextEdit? {
         MarkdownEditing.toggleTask(
             in: textView.string as NSString, at: index, lines: styler.lines, selection: textView.selectedRange()

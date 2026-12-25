@@ -32,7 +32,7 @@ Not tested: macOS 14, Intel.
 | F05 | Volumes and errors | Partly | Real disk images: full, disconnected, ExFAT, HFS+. Read-only file, swapped link, rename, deletion | Stale bookmark |
 | F06 | Recovery | Passed | `kill -9` at each of 7 save stages, limits, cleanup, refused quit | |
 | N01 | Bullets and images | Partly | Bullets change only the display. Paste of PNG, TIFF and files; Obsidian's folder and link settings; name conflicts; linked folders. A sandboxed test app can read a file copied to the clipboard. 40 photos of 12 megapixels: 30 MB more memory, 10 MB after the pictures are freed | Paste by hand from a screenshot, a browser and Finder |
-| M01 | Markdown | Partly | Tasks, links, templates, midnight, encoded Obsidian links | Opening a link in Obsidian |
+| M01 | Markdown | Partly | Bold, tasks, links, templates, midnight, encoded Obsidian links | Opening a link in Obsidian |
 | C01 | Chrome capture | Partly | 12 shared fixtures in Swift and JavaScript. Real Chrome: page, selection, form field, restricted page, 70,000 characters | The full path by hand |
 | R01 | Speed and memory | Partly | See below | Instruments traces |
 | R02 | Privacy | Partly | Entitlements, libraries, imported symbols, open sockets, log statements | Instruments network trace |

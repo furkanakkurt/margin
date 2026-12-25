@@ -104,16 +104,22 @@ public enum MarkdownSyntax {
         if (1...6).contains(hashes), start + hashes == line.count || line[start + hashes] == .space {
             spans.append(Span(style: .heading(level: hashes), range: start..<line.count))
             spans.append(Span(style: .delimiter, range: start..<(start + hashes)))
-            start += hashes
         } else if let item = ListItem(line: Array(line[start...])) {
             spans.append(Span(style: .listMarker, range: (start + item.indent)..<(start + item.markerEnd)))
             if let box = item.checkbox {
                 spans.append(Span(style: .taskMarker(isDone: item.isDone), range: (start + box - 1)..<(start + box + 2)))
             }
-            start += item.contentStart
         }
-        appendInline(line, from: start, to: line.count, into: &spans)
+        appendInline(line, from: contentStart(of: line), to: line.count, into: &spans)
         return spans
+    }
+
+    /// Where the text begins after a quote, heading or list marker.
+    static func contentStart(of line: [UInt16]) -> Int {
+        let start = quotePrefix(of: line)
+        let hashes = line[start...].prefix { $0 == .hash }.count
+        if (1...6).contains(hashes), start + hashes == line.count || line[start + hashes] == .space { return start + hashes }
+        return start + (ListItem(line: Array(line[start...]))?.contentStart ?? 0)
     }
 
     private static func quotePrefix(of line: [UInt16]) -> Int {

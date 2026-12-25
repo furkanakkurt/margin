@@ -100,6 +100,44 @@ import Testing
         return result as String
     }
 
+    // MARK: Bold
+
+    /// `‹` and `›` mark a selection, `|` marks the cursor.
+    @Test(arguments: [
+        ("a ‹word› b", "a **‹word›** b"), ("a **‹word›** b", "a ‹word› b"), ("a ‹**word**› b", "a ‹word› b"),
+        ("a wo|rd b", "a **wo|rd** b"), ("a **wo|rd** b", "a wo|rd b"), ("çal|ışma", "**çal|ışma**"), ("__wo|rd__", "wo|rd"), ("***wo|rd***", "*wo|rd*"),
+        ("a | b", "a **|** b"), ("|", "**|**"), ("**|**", "|"), ("- |", "- **|**"),
+        ("**word|**", "**word**|"), ("**two words |**", "**two words** |"),
+        ("‹ word ›", "‹ **word** ›"), ("‹a **b** c›", "**‹a b c›**"), ("**a‹b** c›", "**a‹b c›**"),
+        ("‹- one\n  - two\n\n# three›", "‹- **one**\n  - **two**\n\n# **three›**"),
+        ("‹- **one**\n- **two**›", "‹- one\n- two›"), ("‹**one**\ntwo›", "‹**one**\n**two›**"),
+        ("- [ ] ta|sk", "- [ ] **ta|sk**"), ("> qu|ote", "> **qu|ote**"),
+        ("see [[Deep W|ork]] x", "see **[[Deep W|ork]]** x"), ("[a li|nk](https://x.y)", "**[a li|nk](https://x.y)**"), ("`co|de`", "**`co|de`**"),
+        ("👧 ‹👩‍👩‍👧 x›", "👧 **‹👩‍👩‍👧 x›**"), ("```\nco|de\n```", nil), ("‹  ›", nil),
+    ] as [(String, String?)])
+    func togglesBold(_ before: String, _ after: String?) {
+        #expect(bold(before) == after)
+    }
+
+    private func bold(_ input: String) -> String? {
+        let marks = CharacterSet(charactersIn: "‹›|")
+        let positions = input.utf16.enumerated().filter { [0x2039, 0x203A, 0x7C].contains($0.element) }.map(\.offset)
+        let start = positions[0]
+        let end = positions.count > 1 ? positions[1] - 1 : start
+        let text = input.components(separatedBy: marks).joined() as NSString
+        guard let edit = MarkdownEditing.toggleBold(
+            in: text, selection: NSRange(location: start, length: end - start), lines: LineMap(text)
+        ) else { return nil }
+        let result = NSMutableString(string: text.replacingCharacters(in: edit.range, with: edit.replacement))
+        if edit.selection.length == 0 {
+            result.insert("|", at: edit.selection.location)
+        } else {
+            result.insert("›", at: NSMaxRange(edit.selection))
+            result.insert("‹", at: edit.selection.location)
+        }
+        return result as String
+    }
+
     // MARK: Wikilinks
 
     private let listing = VaultListing(

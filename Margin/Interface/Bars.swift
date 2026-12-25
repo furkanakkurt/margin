@@ -7,7 +7,7 @@ final class NavigationBar: FillView {
     private let sidebar: IconButton
 
     init(commands: CommandRegistry) {
-        sidebar = IconButton("sidebar.left", label: "Toggle Explorer (⌘B)") { commands.run(.toggleExplorer) }
+        sidebar = IconButton("sidebar.left", label: "Toggle Explorer (⌥⌘S)") { commands.run(.toggleExplorer) }
         super.init(fill: Palette.editor)
         let search = IconButton("magnifyingglass", label: "Open Note (⌘O)") { commands.run(.quickSwitcher) }
         let more = IconButton("ellipsis", label: "Actions (⌘K)") { commands.run(.showActions) }

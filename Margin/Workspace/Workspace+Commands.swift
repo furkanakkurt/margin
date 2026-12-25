@@ -142,6 +142,10 @@ extension WorkspaceController {
 
     private func registerInsertCommands() {
         commands.add(
+            .bold, "Bold", aliases: ["strong", "format"], symbol: "bold", group: .insert,
+            shortcuts: [.init("b")], availability: { [unowned self] in needsEditableNote() }
+        ) { [unowned self] in active?.editor?.toggleBold() }
+        commands.add(
             .toggleTask, "Toggle Task", aliases: ["checkbox", "todo", "done"], symbol: "checkmark.square", group: .insert,
             shortcuts: [.init("l")],
             isRelevant: { [unowned self] in active?.editor?.isTaskAtCursor == true },
@@ -176,7 +180,7 @@ extension WorkspaceController {
     private func registerViewAndSettingsCommands() {
         commands.add(
             .toggleExplorer, "Toggle Explorer", aliases: ["sidebar", "files", "folders"], symbol: "sidebar.left", group: .view,
-            shortcuts: [.init("b")], availability: { [unowned self] in needsVault() }
+            shortcuts: [.init("s", [.command, .option])], availability: { [unowned self] in needsVault() }
         ) { [unowned self] in toggleExplorer() }
         commands.add(
             .toggleStyling, "Toggle Source Styling", aliases: ["highlight", "syntax", "plain text"], symbol: "textformat", group: .view

@@ -27,7 +27,7 @@ enum CommandID: String, CaseIterable {
     case newNote, newFolder, save, retrySave, saveCopy, resolveConflict, locateNote, closeTab
     case copyPath, copyWikiLink, revealInFinder, openExternally, openInObsidian, recoverDrafts
     case showActions, quickSwitcher, newTab, previousTab, nextTab, dailyNote, find, findNext
-    case toggleTask, insertLink, importCapture, pasteAsQuote, insertSource
+    case bold, toggleTask, insertLink, importCapture, pasteAsQuote, insertSource
     case toggleExplorer, toggleStyling, adjustOpacity
     case settings, changeVault, reconnectVault, clearHistory, hidePanel, quit
 }

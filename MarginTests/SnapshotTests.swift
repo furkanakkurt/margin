@@ -10,13 +10,13 @@ extension AppTests {
     func rendersAt(_ width: Double, _ theme: Theme) async throws {
         let app = try await AppHarness(sampleVault, size: NSSize(width: width, height: 540), theme: theme)
         defer { app.tearDown() }
-        if width >= 620 { app.press("b", .command) }
+        if width >= 620 { app.press("s", [.command, .option]) }
         await app.open("Reading/Deep Work.md")
         await app.open("Reading/The Shape of Attention.md")
         let name = "\(Int(width))-\(theme.rawValue.lowercased())"
         try app.snapshot(name)
         if width < 620 {
-            app.press("b", .command)
+            app.press("s", [.command, .option])
             try app.snapshot(name + "-drawer")
             app.pressEscape()
         }
@@ -77,7 +77,7 @@ extension AppTests {
         let app = try await AppHarness(["A.md": "- [ ] task", "B/C.md": "c"], size: NSSize(width: 760, height: 540))
         defer { app.tearDown() }
         await app.open("A.md")
-        app.press("b", .command)
+        app.press("s", [.command, .option])
         func audit(_ screen: String) {
             app.panel.layoutIfNeeded()
             let controls = app.workspace.view.descendants(of: NSControl.self).filter {

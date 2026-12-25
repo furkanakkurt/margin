@@ -19,7 +19,7 @@ extension AppTests {
         app.pressReturn()
         await app.wait("folder") { app.workspace.vault!.listing.folders == [path("Reading")] && app.overlay == nil }
 
-        app.press("b", .command)
+        app.press("s", [.command, .option])
         await app.wait("explorer") { app.workspace.view.explorer.selectedFolder == path("Reading") }
         app.press("n", .command)
         #expect(app.overlay is NewNoteSheet)
@@ -219,6 +219,29 @@ extension AppTests {
         #expect(app.editor.text == text as String)
         app.editor.textView.setSelectedRange(NSRange(location: text.range(of: "code").location, length: 0))
         #expect(!app.workspace.commands.run(.toggleTask))
+    }
+
+    @Test func commandBMakesTextBoldAndLeavesTheExplorerClosed() async throws {
+        let app = try await AppHarness(["A.md": "One word here"])
+        defer { app.tearDown() }
+        await app.open("A.md")
+        app.editor.textView.setSelectedRange(NSRange(location: 4, length: 4))
+        app.press("b", .command)
+        #expect(app.editor.text == "One **word** here")
+        #expect(!app.workspace.view.isExplorerVisible)
+        app.press("z", .command)
+        #expect(app.editor.text == "One word here")
+
+        app.editor.textView.setSelectedRange(NSRange(location: 13, length: 0))
+        app.type(" ")
+        app.press("b", .command)
+        app.type("bold")
+        app.press("b", .command)
+        app.type(" plain")
+        #expect(app.editor.text == "One word here **bold** plain")
+        app.press("s", [.command, .option])
+        #expect(app.workspace.view.isExplorerVisible)
+        #expect(app.editor.text == "One word here **bold** plain")
     }
 
     @Test func linkCompletionInsertsAnUnambiguousTarget() async throws {
