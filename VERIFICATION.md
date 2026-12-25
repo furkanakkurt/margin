@@ -12,6 +12,7 @@ Version 1.0.0, 25 December 2026.
 | --- | --- |
 | Apple M5, 24 GB, macOS 26.5.1, Swift 6.3.3, Chrome 159. Built-in 1512 x 982 pt and external 1920 x 1080 display | Everything below, except the Xcode project |
 | GitHub Mac, macOS 15.8.3, Xcode 16.4, Swift 6.1.2 | All automated tests, the Xcode project, the UI tests |
+| GitHub Mac, macOS 26.7.3, Xcode 26.6, Swift 6.3.3 | The same |
 
 Not tested: macOS 14, Intel.
 
