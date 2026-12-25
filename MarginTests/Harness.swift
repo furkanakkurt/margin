@@ -105,6 +105,12 @@ final class AppHarness {
         (panel.firstResponder as? NSTextView)?.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
     }
 
+    /// Runs the event loop once, which closes the current undo step. AppKit does this between two real events.
+    func endEvent() {
+        RunLoop.main.run(mode: .default, before: .now)
+        #expect(editor.textView.undoManager?.groupingLevel == 0)
+    }
+
     func wait(_ message: String = "", sourceLocation: SourceLocation = #_sourceLocation, until condition: () -> Bool) async {
         for _ in 0..<400 {
             if condition() { return }

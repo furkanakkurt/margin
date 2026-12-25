@@ -19,26 +19,29 @@ start core scripts/swift-test.sh MarginCore
 start app scripts/swift-test.sh .
 start release scripts/release.sh
 start capture node --test ChromeCapture/tests/*.test.mjs
-start capture-browser node ChromeCapture/tests/browser.mjs
 
 failed=0
-for index in "${!pids[@]}"; do
-    if wait "${pids[$index]}"; then
-        echo "passed   ${names[$index]}"
+report() {
+    if [[ "$2" == 0 ]]; then
+        echo "passed   $1"
     else
-        echo "FAILED   ${names[$index]}, see build/verify/${names[$index]}.log"
+        echo "FAILED   $1, see build/verify/$1.log"
         failed=1
     fi
+}
+for index in "${!pids[@]}"; do
+    wait "${pids[$index]}"
+    report "${names[$index]}" $?
 done
 
+# Chrome can stop answering on a small machine while the builds run, so this check runs after them.
+node ChromeCapture/tests/browser.mjs > build/verify/capture-browser.log 2>&1
+report capture-browser $?
+
 if xcodebuild -version > /dev/null 2>&1; then
-    if xcodebuild -project Margin.xcodeproj -scheme Margin -configuration Debug -destination 'platform=macOS' \
-        -derivedDataPath build/DerivedData test > build/verify/xcode.log 2>&1; then
-        echo "passed   xcode"
-    else
-        echo "FAILED   xcode, see build/verify/xcode.log"
-        failed=1
-    fi
+    xcodebuild -project Margin.xcodeproj -scheme Margin -configuration Debug -destination 'platform=macOS' \
+        -derivedDataPath build/DerivedData test > build/verify/xcode.log 2>&1
+    report xcode $?
 else
     echo "NOT RUN  xcode: no full Xcode is selected"
     [[ "${1:-}" == "--without-xcode" ]] || failed=1
