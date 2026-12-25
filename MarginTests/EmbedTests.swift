@@ -69,6 +69,35 @@ extension AppTests {
         try app.snapshot("levels")
     }
 
+    @Test(arguments: [340.0, 440], [15.0, 24])
+    func wrappedLinesStartUnderTheTextOfTheItem(_ width: Double, _ fontSize: Double) async throws {
+        let long = "words that need more than one line in every window that this test opens, however large"
+        let prefixes = ["- ", "\t- ", "\t\t- ", "    * ", "1. ", "\t12) ", "- [ ] ", "\t- [x] ", "> - "]
+        let app = try await AppHarness(
+            ["A.md": (prefixes.map { $0 + long } + ["\t\t\t\t\t\t\t\t\t- " + long, long]).joined(separator: "\n")],
+            size: NSSize(width: width, height: 540)
+        )
+        defer { app.tearDown() }
+        app.preferences.fontSize = fontSize
+        await app.open("A.md")
+        app.panel.layoutIfNeeded()
+        try app.snapshot("wrapped-\(Int(width))-\(Int(fontSize))")
+
+        let layout = app.editor.textView.textLayoutManager!
+        var fragments: [NSTextLayoutFragment] = []
+        layout.enumerateTextLayoutFragments(from: nil, options: [.ensuresLayout]) { fragments.append($0); return true }
+        for (prefix, fragment) in zip(prefixes, fragments) {
+            let lines = fragment.textLineFragments
+            try #require(lines.count > 1)
+            let text = lines[0].typographicBounds.minX + lines[0].locationForCharacter(at: prefix.utf16.count).x
+            for line in lines.dropFirst() { #expect(abs(line.typographicBounds.minX - text) < 0.5, "\(prefix)") }
+        }
+        // Very deep items keep room for their text, and other paragraphs stay at the edge.
+        let available = try #require(app.editor.textView.textContainer).size.width
+        #expect(fragments[prefixes.count].textLineFragments.last!.typographicBounds.minX < available * 0.6)
+        #expect(fragments[prefixes.count + 1].textLineFragments[1].typographicBounds.minX == 0)
+    }
+
     @Test func tabFollowsTheVaultSetting() async throws {
         let app = try await AppHarness(["A.md": "- one", ".obsidian/app.json": #"{"useTab":false}"#])
         defer { app.tearDown() }

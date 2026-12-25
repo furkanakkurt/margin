@@ -49,6 +49,9 @@ final class MarkdownStyler: NSObject, @preconcurrency NSTextContentStorageDelega
         let paragraph = NSMutableAttributedString(attributedString: storage.attributedSubstring(from: range))
         for span in spans { apply(span, to: paragraph) }
         showBullet(in: paragraph, spans: spans)
+        if spans.contains(where: { $0.style == .listMarker }) {
+            alignWrappedLines(of: paragraph, at: MarkdownSyntax.contentStart(of: units))
+        }
         let shown = showImages(in: paragraph, line: units, spans: spans)
         guard let images, !shown.isEmpty else { return NSTextParagraph(attributedString: paragraph) }
         return ImageParagraph(attributedString: paragraph, images: shown, store: images)
@@ -71,6 +74,16 @@ final class MarkdownStyler: NSObject, @preconcurrency NSTextContentStorageDelega
         text.replaceCharacters(in: range, with: "•")
         // The bullet of the regular weight is hard to see.
         text.addAttribute(.font, value: NSFont.systemFont(ofSize: fontSize, weight: .black), range: range)
+    }
+
+    /// Wrapped lines of a list item start under its text, not under its marker.
+    private func alignWrappedLines(of text: NSMutableAttributedString, at contentStart: Int) {
+        guard let style = text.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle,
+              let aligned = style.mutableCopy() as? NSMutableParagraphStyle else { return }
+        let marker = text.attributedSubstring(from: NSRange(location: 0, length: contentStart))
+        // Very deep items keep room for their text in the smallest window.
+        aligned.headIndent = min(marker.size().width, 160)
+        text.addAttribute(.paragraphStyle, value: aligned, range: NSRange(location: 0, length: text.length))
     }
 
     func images(in line: String) -> [VaultPath] {

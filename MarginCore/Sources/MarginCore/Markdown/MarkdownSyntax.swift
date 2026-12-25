@@ -115,7 +115,7 @@ public enum MarkdownSyntax {
     }
 
     /// Where the text begins after a quote, heading or list marker.
-    static func contentStart(of line: [UInt16]) -> Int {
+    public static func contentStart(of line: [UInt16]) -> Int {
         let start = quotePrefix(of: line)
         let hashes = line[start...].prefix { $0 == .hash }.count
         if (1...6).contains(hashes), start + hashes == line.count || line[start + hashes] == .space { return start + hashes }
