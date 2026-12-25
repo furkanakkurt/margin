@@ -11,6 +11,7 @@ Version 1.0.0, 25 December 2026.
 | System | What ran there |
 | --- | --- |
 | Apple M5, 24 GB, macOS 26.5.1, Swift 6.3.3, Chrome 159. Built-in 1512 x 982 pt and external 1920 x 1080 display | Everything below, except the Xcode project |
+| GitHub Mac, macOS 15.8.3, Xcode 16.4, Swift 6.1.2 | All automated tests, the Xcode project, the UI tests |
 
 Not tested: macOS 14, Intel.
 
@@ -20,8 +21,8 @@ Not tested: macOS 14, Intel.
 | --- | --- | --- | --- | --- |
 | P01 | Panel over fullscreen Chrome | Partly | 40 automatic cycles, see below. By hand: shortcut and typing | A recording |
 | P02 | Displays and shortcut conflicts | Partly | A shortcut that macOS uses is refused and the old one stays. Placement after a resolution change | Stage Manager, sleep, unplugging a display, 20 cycles without Obsidian |
-| U01 | First use | Partly | Keyboard test: folder, note, type, save, switch, reopen. By hand: folder picker | |
-| U02 | Actions and shortcuts | Partly | Filter, disabled rows, single execution, nested layers, input-method composition, undo | |
+| U01 | First use | Passed | Keyboard test: folder, note, type, save, switch, reopen. UI test: new note with real key presses. By hand: folder picker | |
+| U02 | Actions and shortcuts | Passed | Filter, disabled rows, single execution, nested layers, input-method composition, undo. UI tests: typing without a click, Escape closes Actions first | |
 | U03 | Layout and accessibility | Partly | Six sizes and themes, 24 pt text, long paths, every sheet at 340 x 280, a name for every control | VoiceOver, Increase Contrast |
 | F01 | Indexing | Passed | 10,000 notes without read permission: Margin indexes names only. Order, hidden files, links, outside changes | |
 | F02 | File format | Passed | Same bytes for BOM, CRLF, LF, missing last newline, YAML, Turkish, emoji. Permissions, dates and extended attributes stay | |

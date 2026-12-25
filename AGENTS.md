@@ -51,7 +51,7 @@ Use `swift-test.sh`, not `swift test`: the Command Line Tools keep the test fram
 
 ## Limits
 
-p95 below 50 ms from shortcut to first frame and for search. Memory below 60 MiB while editing. App below 10 MiB. Current values are in [VERIFICATION.md](VERIFICATION.md).
+p95 below 50 ms from shortcut to first frame and for search. Memory below 60 MiB while editing and below 30 MiB hidden. App below 10 MiB. Current values are in [VERIFICATION.md](VERIFICATION.md). Hidden memory is over its limit.
 
 ## Release
 
