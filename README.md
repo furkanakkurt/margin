@@ -29,15 +29,7 @@ brew install --cask furkanakkurt/tap/margin
 1. Download `Margin-<version>.dmg` from [Releases](https://github.com/furkanakkurt/margin/releases/latest).
 2. Open it and drag Margin to Applications.
 
-### First start
-
-This applies to Homebrew and the DMG. Margin has no Apple Developer ID signature, so macOS blocks the first start.
-
-1. Open Margin and close the warning.
-2. Go to **System Settings > Privacy & Security**.
-3. Click **Open Anyway** next to the message about Margin.
-
-If you don't want to do this, build Margin from source. macOS doesn't block an app that you build on your own Mac.
+Margin is signed with an Apple Developer ID and notarized: Apple scanned it for malware. On the first start, macOS asks once whether you want to open an app from the internet. Click **Open**.
 
 ### Build from source
 
@@ -111,7 +103,7 @@ Margin saves 500 ms after you stop typing, and when you switch tabs, hide or qui
 
 Margin runs in the App Sandbox and can use only the folder you choose. It doesn't ask for Accessibility, Input Monitoring, Screen Recording or Full Disk Access. Logs contain event names and error codes, never text or paths.
 
-Each version has a different ad hoc signature. After an update, macOS can ask you to choose the vault again.
+Version 1.0.0 had a different signature. After the update from 1.0.0, macOS can ask you once to choose the vault again. The same can happen after each new build from source.
 
 ## Limitations
 

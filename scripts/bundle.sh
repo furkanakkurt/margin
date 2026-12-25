@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds and ad hoc signs an app bundle: bundle.sh <output.app> <scratch folder> [swift build arguments…]
+# Builds and signs an app bundle: bundle.sh <output.app> <scratch folder> [swift build arguments…]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -18,4 +18,8 @@ printf 'APPL????' > "$app/Contents/PkgInfo"
 cp "$binary" "$app/Contents/MacOS/Margin"
 strip "$app/Contents/MacOS/Margin"
 plutil -lint -s "$app/Contents/Info.plist"
-codesign --force --sign - --options runtime --entitlements Margin/Resources/Margin.entitlements "$app"
+# Notarization needs a timestamp from Apple. An ad hoc signature ("-") can't have one.
+identity="${MARGIN_IDENTITY:--}"
+timestamp=--timestamp
+[[ "$identity" == - ]] && timestamp=--timestamp=none
+codesign --force --sign "$identity" "$timestamp" --options runtime --entitlements Margin/Resources/Margin.entitlements "$app"

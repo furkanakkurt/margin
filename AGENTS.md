@@ -59,7 +59,8 @@ p95 below 50 ms from shortcut to first frame and for search. Memory below 60 MiB
 ## Release
 
 1. Set `CFBundleShortVersionString` and increase `CFBundleVersion` in `Margin/Resources/Info.plist`.
-2. Run `./scripts/verify.sh --without-xcode`. It writes `build/Margin-<version>.dmg`.
+2. Run `./scripts/verify.sh --without-xcode`.
 3. Commit, tag `v<version>`, and push both. Wait until CI passes.
-4. Run `gh release create v<version> build/Margin-<version>.dmg --generate-notes`.
-5. In `furkanakkurt/homebrew-tap`, set `version` and `sha256` in `Casks/margin.rb`. Get the hash from `shasum -a 256` on the published file.
+4. Run `./scripts/release.sh --notarize` last, because `verify.sh` replaces the DMG with an ad hoc signed one. It signs with the Developer ID in the keychain and needs a login saved with `xcrun notarytool store-credentials margin`. Keep the certificate and the login out of the repository and CI.
+5. Run `gh release create v<version> build/Margin-<version>.dmg --generate-notes`.
+6. In `furkanakkurt/homebrew-tap`, set `version` and `sha256` in `Casks/margin.rb`. Get the hash from `shasum -a 256` on the published file.
