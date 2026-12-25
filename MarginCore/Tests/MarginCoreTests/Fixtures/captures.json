@@ -1,0 +1,20 @@
+[
+  {"name": "page with selection", "valid": true,
+   "payload": {"title": "An [odd] *title*", "url": "https://example.com/a_(b)?q=1&r=%20", "selection": "First line\nSecond line"},
+   "markdown": "> First line\n> Second line\n\n[An \\[odd\\] \\*title\\*](https://example.com/a_%28b%29?q=1&r=%20)"},
+  {"name": "link only", "valid": true,
+   "payload": {"title": "Başlık 🌿", "url": "http://örnek.example/yol", "selection": ""},
+   "markdown": "[Başlık 🌿](http://örnek.example/yol)"},
+  {"name": "markup stays text", "valid": true,
+   "payload": {"title": "<img src=x onerror=1>`x`\n]](javascript:1)", "url": "https://example.com/", "selection": "<script>1</script>\r\n# heading"},
+   "markdown": "> <script>1</script>\n> # heading\n\n[\\<img src=x onerror=1\\>\\`x\\` \\]\\](javascript:1)](https://example.com/)"},
+  {"name": "script url", "valid": false, "payload": {"title": "t", "url": "javascript:alert(1)", "selection": ""}},
+  {"name": "file url", "valid": false, "payload": {"title": "t", "url": "file:///etc/passwd", "selection": ""}},
+  {"name": "credentials", "valid": false, "payload": {"title": "t", "url": "https://user:pw@example.com/", "selection": ""}},
+  {"name": "control character in url", "valid": false, "payload": {"title": "t", "url": "https://example.com/\u0007", "selection": ""}},
+  {"name": "line break in url", "valid": false, "payload": {"title": "t", "url": "https://example.com/\n# injected", "selection": ""}},
+  {"name": "no host", "valid": false, "payload": {"title": "t", "url": "https:///path", "selection": ""}},
+  {"name": "wrong type", "valid": false, "payload": {"title": 1, "url": "https://example.com/", "selection": ""}},
+  {"name": "missing field", "valid": false, "payload": {"title": "t", "url": "https://example.com/"}},
+  {"name": "extra field", "valid": false, "payload": {"title": "t", "url": "https://example.com/", "selection": "", "path": "/etc"}}
+]

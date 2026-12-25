@@ -1,0 +1,66 @@
+# Verification
+
+Version 1.0.0, 25 December 2026.
+
+- **Passed**: all listed steps ran.
+- **Partly**: the listed evidence passed. "Open" names the rest.
+- **Open**: nobody tested it yet.
+
+## Systems
+
+| System | What ran there |
+| --- | --- |
+| Apple M5, 24 GB, macOS 26.5.1, Swift 6.3.3, Chrome 159. Built-in 1512 x 982 pt and external 1920 x 1080 display | Everything below, except the Xcode project |
+
+Not tested: macOS 14, Intel.
+
+## Results
+
+| ID | Area | Status | Evidence | Open |
+| --- | --- | --- | --- | --- |
+| P01 | Panel over fullscreen Chrome | Partly | 40 automatic cycles, see below. By hand: shortcut and typing | A recording |
+| P02 | Displays and shortcut conflicts | Partly | A shortcut that macOS uses is refused and the old one stays. Placement after a resolution change | Stage Manager, sleep, unplugging a display, 20 cycles without Obsidian |
+| U01 | First use | Partly | Keyboard test: folder, note, type, save, switch, reopen. By hand: folder picker | |
+| U02 | Actions and shortcuts | Partly | Filter, disabled rows, single execution, nested layers, input-method composition, undo | |
+| U03 | Layout and accessibility | Partly | Six sizes and themes, 24 pt text, long paths, every sheet at 340 x 280, a name for every control | VoiceOver, Increase Contrast |
+| F01 | Indexing | Passed | 10,000 notes without read permission: Margin indexes names only. Order, hidden files, links, outside changes | |
+| F02 | File format | Passed | Same bytes for BOM, CRLF, LF, missing last newline, YAML, Turkish, emoji. Permissions, dates and extended attributes stay | |
+| F03 | Changes from other apps | Partly | A separate process writes in place and by replacement, against saved and unsaved notes | Obsidian itself |
+| F04 | Competing writes | Passed | A second writer and a failure at each of 7 save stages. 20 simultaneous creations with one winner | |
+| F05 | Volumes and errors | Partly | Real disk images: full, disconnected, ExFAT, HFS+. Read-only file, swapped link, rename, deletion | Stale bookmark |
+| F06 | Recovery | Passed | `kill -9` at each of 7 save stages, limits, cleanup, refused quit | |
+| M01 | Markdown | Partly | Tasks, links, templates, midnight, encoded Obsidian links | Opening a link in Obsidian |
+| C01 | Chrome capture | Partly | 12 shared fixtures in Swift and JavaScript. Real Chrome: page, selection, form field, restricted page, 70,000 characters | The full path by hand |
+| R01 | Speed and memory | Partly | See below | Instruments traces |
+| R02 | Privacy | Partly | Entitlements, libraries, imported symbols, open sockets, log statements | Instruments network trace |
+
+## Panel over fullscreen Chrome
+
+A separate Chrome showed a page in native fullscreen on the external display. Margin showed and hid its panel 20 times. Chrome left and reentered fullscreen, and the 20 cycles ran again. A second program read the list of visible windows about 30 times per second.
+
+| Expected | Observed |
+| --- | --- |
+| The panel opens in Chrome's Space with the cursor in the note | 40 of 40 cycles |
+| Chrome stays in front, no change of Space | 910 of 910 samples |
+| The panel is above Chrome | 292 of 292 samples with the panel |
+| Chrome gets the keyboard back at the same scroll position | Both rounds |
+
+To repeat it, run `./scripts/profile.sh --focus` and go to a fullscreen app within 5 seconds.
+
+## Speed and memory
+
+`./scripts/profile.sh`: release build, sandboxed, 10,000 notes, one open 10 KB note, screen unlocked.
+
+| Measure | Target | Result |
+| --- | --- | --- |
+| Shortcut to first frame, 100 times | p95 < 50 ms | median 8.3 ms, p95 15.2 ms |
+| Shortcut to keyboard focus, 100 times | recorded | median 8.3 ms, p95 15.2 ms |
+| Shortcut to first frame, five tabs, 200 times | p95 < 50 ms | p95 14.8 to 15.9 ms |
+| Search, 100 times | p95 < 50 ms | median 0.7 ms, p95 3.6 ms |
+| Memory while editing | < 60 MiB | 38.3 MiB |
+| Memory hidden, after 60 s | < 30 MiB | **36.9 MiB, over the target** |
+| Memory with five tabs, after 50 and 200 cycles | no growth | 40.6 and 42.0 MiB |
+| Idle CPU, hidden, 60 s | < 0.5 % | 0.004 % |
+| App size | < 10 MiB | 1.5 MB |
+
+Memory is the physical footprint. "First frame" is the first display refresh after drawing, without the delay of the display.

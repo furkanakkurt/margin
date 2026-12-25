@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Margin Capture</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <h1>Copy for Margin</h1>
+  <form id="form" hidden>
+    <label for="title">Title</label>
+    <input id="title" autocomplete="off">
+
+    <div class="heading">
+      <label for="url">Address</label>
+      <button type="button" id="remove-query" class="link">Remove parameters</button>
+    </div>
+    <textarea id="url" rows="2" spellcheck="false"></textarea>
+
+    <div class="heading">
+      <label for="selection">Quote</label>
+      <button type="button" id="remove-quote" class="link">Remove quote</button>
+    </div>
+    <textarea id="selection" rows="6"></textarea>
+    <p id="hint" class="note"></p>
+
+    <button type="submit" id="copy">Copy Capture</button>
+    <p class="note">The clipboard may sync to your other devices.</p>
+  </form>
+  <p id="status" role="status"></p>
+</body>
+</html>

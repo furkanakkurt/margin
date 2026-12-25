@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Margin Capture",
+  "version": "1.0",
+  "description": "Copies the current page's title, link and selected text for Margin.",
+  "minimum_chrome_version": "116",
+  "permissions": ["activeTab", "scripting", "clipboardWrite"],
+  "incognito": "not_allowed",
+  "action": {
+    "default_title": "Copy a capture for Margin",
+    "default_popup": "popup.html"
+  },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "128": "icons/128.png" },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'"
+  }
+}
