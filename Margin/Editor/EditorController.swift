@@ -14,6 +14,7 @@ final class EditorController: NSObject, DocumentEditor, NSTextViewDelegate {
     var onCompletionChange: ((WikiLink.Completion?) -> Void)?
     var onCompletionCommand: ((Selector) -> Bool)?
     var onCompositionEnd: (() -> Void)?
+    var onPasteImages: (([PastedImage]) -> Void)?
 
     private let titleLabel = NSTextField.label(size: 20, weight: .semibold)
     private let history = UndoManager()
@@ -179,6 +180,26 @@ final class EditorController: NSObject, DocumentEditor, NSTextViewDelegate {
         }
     }
 
+    func showImages(from store: ImageStore, resolve: @escaping (String) -> VaultPath?) {
+        styler.images = store
+        styler.resolveImage = resolve
+        refreshImages()
+    }
+
+    /// Lays out the lines again that show `image`, or all lines with images.
+    func refreshImages(_ image: VaultPath? = nil) {
+        guard !isComposing else { return }
+        let text = textView.string as NSString
+        var start = 0
+        while start < text.length {
+            let match = text.range(of: "![", range: NSRange(location: start, length: text.length - start))
+            guard match.location != NSNotFound else { return }
+            let line = text.lineRange(for: match)
+            if image == nil || styler.images(in: text.substring(with: line)).contains(where: { $0 == image }) { refreshStyling(in: line) }
+            start = NSMaxRange(line)
+        }
+    }
+
     private func refreshStyling(in range: NSRange) {
         guard let storage = textView.textStorage else { return }
         let bounded = NSIntersectionRange(range, NSRange(location: 0, length: storage.length))
@@ -283,5 +304,9 @@ extension EditorController: EditorTextViewDelegate {
 
     func editorCompositionEnded() {
         onCompositionEnd?()
+    }
+
+    func editorPasted(_ images: [PastedImage]) {
+        onPasteImages?(images)
     }
 }

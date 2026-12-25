@@ -275,6 +275,7 @@ extension UInt16 {
     static let space = UInt16(UInt8(ascii: " "))
     static let tab = UInt16(UInt8(ascii: "\t"))
     static let newline = UInt16(UInt8(ascii: "\n"))
+    static let exclamation = UInt16(UInt8(ascii: "!"))
     static let hash = UInt16(UInt8(ascii: "#"))
     static let greater = UInt16(UInt8(ascii: ">"))
     static let backslash = UInt16(UInt8(ascii: "\\"))

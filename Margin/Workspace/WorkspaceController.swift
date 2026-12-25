@@ -137,6 +137,7 @@ final class WorkspaceController {
         vaultError = nil
         vault.onListingChange = { [weak self] in self?.listingChanged() }
         vault.onFilesChange = { [weak self] paths in self?.filesChanged(paths) }
+        vault.images.onChange = { [weak self] path in self?.refreshImages(path) }
 
         let recovery = recovery
         _ = try? await recovery.run { $0.removeLeftovers(in: root) }
@@ -173,9 +174,15 @@ final class WorkspaceController {
         guard let vault else { return }
         view.explorer.show(vault.listing, vaultName: vault.root.url.lastPathComponent)
         refresh()
+        refreshImages()
+    }
+
+    private func refreshImages(_ image: VaultPath? = nil) {
+        for note in notes { note.editor?.refreshImages(image) }
     }
 
     private func filesChanged(_ paths: Set<VaultPath>?) {
+        vault?.images.filesChanged(paths)
         for note in notes where paths?.contains(note.path) ?? true {
             Task {
                 await note.reconcile()
@@ -314,6 +321,7 @@ final class WorkspaceController {
     func flushAfterHiding() {
         persist()
         view.overlays.dismissLists()
+        vault?.images.removePictures()
         Task {
             if await !flushAll() {
                 panelController?.showWithoutFocus()
@@ -388,8 +396,8 @@ final class WorkspaceController {
     }
 
     private func showActiveContent() {
-        if let editor = active?.editor {
-            connect(editor)
+        if let active, let editor = active.editor {
+            connect(editor, to: active)
             shownMessage = nil
             view.showContent(editor.scrollView)
             return
@@ -443,8 +451,16 @@ final class WorkspaceController {
         return [TextButton("Choose a Shortcut…") { [weak self] in self?.commands.run(.settings) }]
     }
 
-    private func connect(_ editor: EditorController) {
-        guard editor.onEscape == nil else { return }
+    private func connect(_ editor: EditorController, to note: OpenNote) {
+        guard editor.onEscape == nil, let vault else { return }
+        editor.onPasteImages = { [weak self, weak note] images in
+            guard let self, let note else { return }
+            Task { await self.paste(images, into: note) }
+        }
+        editor.showImages(from: vault.images) { [weak vault, weak note] target in
+            guard let vault, let note else { return nil }
+            return ImageEmbed.resolve(target, from: note.path, in: vault.listing)
+        }
         editor.onEscape = { [weak self] in self?.handleEscape() }
         editor.onOpenLink = { [weak self] target in self?.followLink(target) }
         editor.onCompletionChange = { [weak self, weak editor] completion in

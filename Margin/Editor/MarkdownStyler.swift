@@ -2,12 +2,16 @@ import AppKit
 import MarginCore
 
 /// Styles paragraphs while TextKit lays them out. The attributes exist only in the displayed paragraph. The text
-/// storage stays plain, so styling can't reach the saved file, the undo stack or the clipboard.
+/// storage stays plain, so styling, bullets and images can't reach the saved file, the undo stack or the clipboard.
 @MainActor
-final class MarkdownStyler: NSObject, @preconcurrency NSTextContentStorageDelegate, @preconcurrency NSTextStorageDelegate {
+final class MarkdownStyler: NSObject, @preconcurrency NSTextContentStorageDelegate, @preconcurrency NSTextStorageDelegate,
+    @preconcurrency NSTextLayoutManagerDelegate {
     private(set) var lines = LineMap()
     var isEnabled = true
     var fontSize: CGFloat = 15
+    var images: ImageStore?
+    /// Finds the file of an embed. The answer depends on the folder of the note.
+    var resolveImage: ((String) -> VaultPath?)?
     /// Text below an edit whose styling changed because a code block opened or closed.
     private var staleRange: NSRange?
 
@@ -44,7 +48,46 @@ final class MarkdownStyler: NSObject, @preconcurrency NSTextContentStorageDelega
 
         let paragraph = NSMutableAttributedString(attributedString: storage.attributedSubstring(from: range))
         for span in spans { apply(span, to: paragraph) }
-        return NSTextParagraph(attributedString: paragraph)
+        showBullet(in: paragraph, spans: spans)
+        let shown = showImages(in: paragraph, line: units, spans: spans)
+        guard let images, !shown.isEmpty else { return NSTextParagraph(attributedString: paragraph) }
+        return ImageParagraph(attributedString: paragraph, images: shown, store: images)
+    }
+
+    func textLayoutManager(
+        _ manager: NSTextLayoutManager, textLayoutFragmentFor location: any NSTextLocation, in element: NSTextElement
+    ) -> NSTextLayoutFragment {
+        element is ImageParagraph
+            ? ImageFragment(textElement: element, range: element.elementRange)
+            : NSTextLayoutFragment(textElement: element, range: element.elementRange)
+    }
+
+    /// Tasks keep their marker, because `[ ]` already shows what they are.
+    private func showBullet(in text: NSMutableAttributedString, spans: [MarkdownSyntax.Span]) {
+        guard let marker = spans.first(where: { $0.style == .listMarker }), marker.range.count == 1,
+              !spans.contains(where: { if case .taskMarker = $0.style { true } else { false } }) else { return }
+        // One character for one character, so the positions still match the note.
+        let range = NSRange(location: marker.range.lowerBound, length: 1)
+        text.replaceCharacters(in: range, with: "•")
+        // The bullet of the regular weight is hard to see.
+        text.addAttribute(.font, value: NSFont.systemFont(ofSize: fontSize, weight: .black), range: range)
+    }
+
+    func images(in line: String) -> [VaultPath] {
+        let units = Array(line.utf16)
+        return ImageEmbed.embeds(in: units, spans: MarkdownSyntax.spans(in: units, from: .text)).compactMap { resolveImage?($0.target) }
+    }
+
+    /// Returns the images to draw. Their links become as quiet as a caption.
+    private func showImages(
+        in text: NSMutableAttributedString, line: [UInt16], spans: [MarkdownSyntax.Span]
+    ) -> [ImageParagraph.Image] {
+        guard let images, let resolveImage else { return [] }
+        return ImageEmbed.embeds(in: line, spans: spans).compactMap { embed in
+            guard let path = resolveImage(embed.target), let size = images.size(of: path) else { return nil }
+            text.addAttribute(.foregroundColor, value: Palette.muted, range: NSRange(location: embed.range.lowerBound, length: embed.range.count))
+            return ImageParagraph.Image(path: path, size: size, width: embed.width)
+        }
     }
 
     private func apply(_ span: MarkdownSyntax.Span, to text: NSMutableAttributedString) {

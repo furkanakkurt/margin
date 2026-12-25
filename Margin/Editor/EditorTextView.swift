@@ -10,10 +10,12 @@ protocol EditorTextViewDelegate: AnyObject {
     /// Up, down, Return, Tab and Escape while link completions are visible.
     func editorOfferedToCompletion(_ command: Selector) -> Bool
     func editorCompositionEnded()
+    func editorPasted(_ images: [PastedImage])
 }
 
 final class EditorTextView: NSTextView {
     weak var events: (any EditorTextViewDelegate)?
+    var pasteboard = NSPasteboard.general
 
     static func make(styler: MarkdownStyler) -> EditorTextView {
         let content = NSTextContentStorage()
@@ -22,6 +24,7 @@ final class EditorTextView: NSTextView {
         container.widthTracksTextView = true
         container.lineFragmentPadding = 0
         layout.textContainer = container
+        layout.delegate = styler
         content.addTextLayoutManager(layout)
         content.delegate = styler
         content.textStorage?.delegate = styler
@@ -57,6 +60,16 @@ final class EditorTextView: NSTextView {
         minSize = .zero
         maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
         setAccessibilityLabel("Note text")
+    }
+
+    override func paste(_ sender: Any?) {
+        let images = isEditable ? PastedImage.read(from: pasteboard) : []
+        if images.isEmpty { super.paste(sender) } else { events?.editorPasted(images) }
+    }
+
+    override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+        if item.action == #selector(paste), isEditable, pasteboard.availableType(from: PastedImage.types) != nil { return true }
+        return super.validateUserInterfaceItem(item)
     }
 
     override func readSelection(from pasteboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {

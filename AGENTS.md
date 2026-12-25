@@ -34,6 +34,7 @@ Use `swift-test.sh`, not `swift test`: the Command Line Tools keep the test fram
 - All writes to notes go through `NoteReplacement`. It swaps files with `renameatx_np(RENAME_SWAP)`, then compares the file it replaced.
 - When bytes on disk are unexpected, keep both versions and show a conflict.
 - `ReplacementTests` stops the save at each stage. Add a case when you add a stage.
+- New images go through `VaultRoot.addImage`. It never replaces a file and follows `.obsidian/app.json`.
 - Files open through a vault descriptor and `VaultPath`, so a path can't leave the vault.
 
 **Privacy**
@@ -45,6 +46,8 @@ Use `swift-test.sh`, not `swift test`: the Command Line Tools keep the test fram
 - Add each command to `CommandRegistry`. The menus, Actions and shortcuts read from it.
 - Colors come from `Palette`. Each control needs an accessibility name; a test checks this.
 - `DemoRun` and `ProfileRun` compile only with `DEBUG` or `MARGIN_PROFILE`.
+- The editor shows bullets and images only in the displayed paragraph. A bullet replaces one character with one character, so positions match the note.
+- `ImageStore` keeps about 20 MB of pictures and frees them when the panel hides.
 
 **Text**
 - Short, direct sentences in the style of ASD-STE100. Use `-` for a dash. Comments give the reason, not the action.

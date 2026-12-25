@@ -11,7 +11,7 @@ public struct VaultEntry: Hashable, Sendable {
     }
 }
 
-/// The folders and notes of a vault at one moment. Holds paths only, never note contents.
+/// The folders, notes and images of a vault at one moment. Holds paths only, never file contents.
 public struct VaultListing: Sendable {
     public struct Folder: Sendable {
         public var folders: [VaultPath] = []
@@ -21,10 +21,11 @@ public struct VaultListing: Sendable {
     public let notes: [VaultEntry]
     public let folders: [VaultPath]
     private let children: [VaultPath: Folder]
+    private let images: [String: [VaultPath]]
 
     public static let empty = VaultListing(notes: [], folders: [])
 
-    public init(notes: [VaultEntry], folders: [VaultPath]) {
+    public init(notes: [VaultEntry], folders: [VaultPath], images: [VaultPath] = []) {
         var children: [VaultPath: Folder] = [.root: Folder()]
         for folder in folders { children[folder.parent, default: Folder()].folders.append(folder) }
         for note in notes { children[note.path.parent, default: Folder()].notes.append(note.path) }
@@ -35,6 +36,7 @@ public struct VaultListing: Sendable {
         self.notes = notes
         self.folders = folders.sorted { $0.string.localizedStandardCompare($1.string) == .orderedAscending }
         self.children = children
+        self.images = Dictionary(grouping: images) { $0.name.lowercased() }
     }
 
     private static func naturalOrder(_ a: VaultPath, _ b: VaultPath) -> Bool {
@@ -42,6 +44,9 @@ public struct VaultListing: Sendable {
     }
 
     public func contents(of folder: VaultPath) -> Folder { children[folder] ?? Folder() }
+
+    /// Images with this file name in any folder. Case is ignored, as in Obsidian.
+    public func images(named name: String) -> [VaultPath] { images[name.lowercased()] ?? [] }
 
     public func note(withInode inode: UInt64) -> VaultPath? {
         notes.first { $0.inode == inode }?.path
@@ -55,13 +60,14 @@ public struct VaultListing: Sendable {
 extension VaultRoot {
     private static let skippedFolders: Set<String> = ["node_modules"]
 
-    /// Lists visible folders and Markdown files. Skips hidden entries, symbolic links, packages and vendor folders.
+    /// Lists visible folders, Markdown files and images. Skips hidden entries, symbolic links, packages and vendor folders.
     public func list(isCancelled: () -> Bool = { false }) throws -> VaultListing {
         var notes: [VaultEntry] = []
         var folders: [VaultPath] = []
+        var images: [VaultPath] = []
         let top = try openRoot()
-        try walk(top, at: .root, notes: &notes, folders: &folders, isCancelled: isCancelled)
-        return VaultListing(notes: notes, folders: folders)
+        try walk(top, at: .root, notes: &notes, folders: &folders, images: &images, isCancelled: isCancelled)
+        return VaultListing(notes: notes, folders: folders, images: images)
     }
 
     private func walk(
@@ -69,6 +75,7 @@ extension VaultRoot {
         at path: VaultPath,
         notes: inout [VaultEntry],
         folders: inout [VaultPath],
+        images: inout [VaultPath],
         isCancelled: () -> Bool
     ) throws {
         if isCancelled() { throw CancellationError() }
@@ -93,10 +100,12 @@ extension VaultRoot {
             }
             if type == DT_REG, NoteName.isNote(name) {
                 notes.append(VaultEntry(path: child, inode: entry.pointee.d_ino))
+            } else if type == DT_REG, ImageName.isImage(name) {
+                images.append(child)
             } else if type == DT_DIR, !Self.skippedFolders.contains(name), !isPackage(child, name: name) {
                 guard let subfolder = try? folder.openFolder(name) else { continue }
                 folders.append(child)
-                try walk(subfolder, at: child, notes: &notes, folders: &folders, isCancelled: isCancelled)
+                try walk(subfolder, at: child, notes: &notes, folders: &folders, images: &images, isCancelled: isCancelled)
             }
         }
     }

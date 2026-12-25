@@ -61,6 +61,9 @@ enum DemoRun {
     private static let article = """
         A floating note keeps the reader *in context*. Two points to check:
 
+        - Does the page stay in the same place?
+        - Does typing start at once?
+
         - [x] Find the original study
         - [ ] Compare with [[Attention residue]]
 

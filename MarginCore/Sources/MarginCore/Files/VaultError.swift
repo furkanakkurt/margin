@@ -10,6 +10,7 @@ public enum VaultError: LocalizedError, Equatable, Sendable {
     case notRegularFile
     case notDownloaded
     case tooLarge
+    case imageTooLarge
     case permissionDenied
     case diskFull
     case unsupportedVolume
@@ -44,6 +45,7 @@ public enum VaultError: LocalizedError, Equatable, Sendable {
         case .notRegularFile: "This isn't a regular file."
         case .notDownloaded: "This file is in the cloud and isn't downloaded yet."
         case .tooLarge: NoteFormat.Unsupported.tooLarge.message
+        case .imageTooLarge: "This image is larger than 50 MB."
         case .permissionDenied: "Margin doesn't have permission to change this file."
         case .diskFull: "The disk is full."
         case .unsupportedVolume: "This volume doesn't support safe file replacement."

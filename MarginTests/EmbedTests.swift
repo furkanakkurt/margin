@@ -1,0 +1,156 @@
+import AppKit
+import Testing
+@testable import Margin
+@testable import MarginCore
+
+extension AppTests {
+@MainActor
+@Suite(.serialized) struct EmbedTests {
+    /// What the reader sees on each line, which can differ from the text in the note.
+    private func shownLines(_ app: AppHarness) -> [String] {
+        let layout = app.editor.textView.textLayoutManager!
+        var lines: [String] = []
+        layout.enumerateTextLayoutFragments(from: nil, options: [.ensuresLayout]) { fragment in
+            let paragraph = fragment.textElement as? NSTextParagraph
+            lines.append(paragraph?.attributedString.string.trimmingCharacters(in: .newlines) ?? "")
+            return true
+        }
+        return lines
+    }
+
+    @Test func listMarkersAreShownAsBulletsAndSavedAsTyped() async throws {
+        let app = try await AppHarness(["A.md": "* star\n  + plus\n1. one\n- [ ] task\n`- code`\n-5\n```\n- code\n```\n"])
+        defer { app.tearDown() }
+        await app.open("A.md")
+        #expect(shownLines(app).prefix(8) == ["• star", "  • plus", "1. one", "- [ ] task", "`- code`", "-5", "```", "- code"])
+        app.editor.textView.setSelectedRange(NSRange(location: 0, length: 0))
+        app.type("- new\n")
+        #expect(shownLines(app).first == "• new")
+        #expect(app.editor.text.hasPrefix("- new\n* star"))
+        #expect(await app.workspace.active!.session!.save())
+        #expect(app.disk("A.md")?.hasPrefix("- new\n* star\n  + plus") == true)
+    }
+
+    // MARK: Images
+
+    private func board(_ fill: (NSPasteboard) -> Void) -> NSPasteboard {
+        let board = NSPasteboard(name: .init("margin-test-" + UUID().uuidString))
+        board.clearContents()
+        fill(board)
+        return board
+    }
+
+    private func image(_ type: NSBitmapImageRep.FileType, width: Int = 400, height: Int = 200, dpi: CGFloat = 72) -> Data {
+        let bitmap = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+            isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        )!
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        NSGradient(starting: .systemTeal, ending: .systemIndigo)!.draw(in: NSRect(x: 0, y: 0, width: width, height: height), angle: 90)
+        NSGraphicsContext.current = nil
+        bitmap.size = NSSize(width: CGFloat(width) * 72 / dpi, height: CGFloat(height) * 72 / dpi)
+        return bitmap.representation(using: type, properties: [:])!
+    }
+
+    private func fragments(_ app: AppHarness) -> [ImageFragment] {
+        let layout = app.editor.textView.textLayoutManager!
+        var found: [ImageFragment] = []
+        layout.enumerateTextLayoutFragments(from: nil, options: [.ensuresLayout]) { fragment in
+            if let fragment = fragment as? ImageFragment { found.append(fragment) }
+            return true
+        }
+        return found
+    }
+
+    @Test func aPastedScreenshotIsSavedLinkedAndShown() async throws {
+        let app = try await AppHarness(["Work/A.md": "Before\n", ".obsidian/app.json": #"{"attachmentFolderPath":"Files"}"#])
+        defer { app.tearDown() }
+        await app.open("Work/A.md")
+        let png = image(.png, dpi: 144)
+        app.editor.textView.pasteboard = board { $0.setData(png, forType: .png) }
+        app.editor.textView.setSelectedRange(NSRange(location: 7, length: 0))
+        app.press("v", .command)
+        await app.wait("link") { app.editor.text.contains("![[") }
+
+        let name = try #require(app.editor.text.firstMatch(of: /!\[\[(Pasted image \d{14}\.png)\]\]$/)?.1)
+        #expect(try Data(contentsOf: app.vaultURL.appending(path: "Files/\(name)")) == png)
+        await app.wait("image") { !fragments(app).isEmpty }
+        // 400 pixels at 144 dpi are 200 points.
+        #expect(fragments(app).first?.topMargin == CGFloat(116))
+
+        app.type("\nAfter")
+        #expect(app.editor.text.hasSuffix(".png]]\nAfter"))
+        #expect(await app.workspace.active!.session!.save())
+        #expect(app.disk("Work/A.md") == app.editor.text)
+        app.press("z", .command)
+        app.press("z", .command)
+        #expect(app.editor.text == "Before\n")
+        try app.snapshot("image-undone")
+    }
+
+    @Test func copiedFilesKeepTheirNameAndTIFFBecomesPNG() async throws {
+        let app = try await AppHarness(["A.md": ""])
+        defer { app.tearDown() }
+        await app.open("A.md")
+        let outside = app.folder.appending(path: "Photo.jpg")
+        let inside = app.vaultURL.appending(path: "Old.png")
+        try image(.jpeg).write(to: outside)
+        try image(.png).write(to: inside)
+        app.editor.textView.pasteboard = board { $0.writeObjects([outside as NSURL, inside as NSURL]) }
+        app.press("v", .command)
+        await app.wait { app.editor.text == "![[Photo.jpg]]\n![[Old.png]]" }
+
+        app.editor.textView.pasteboard = board { $0.setData(image(.tiff), forType: .tiff) }
+        app.press("v", .command)
+        await app.wait { app.editor.text.contains("Pasted image") }
+        let files = try FileManager.default.contentsOfDirectory(atPath: app.vaultURL.path).filter { ImageName.isImage($0) }
+        #expect(files.count == 3)
+        let pasted = try #require(files.first { $0.hasPrefix("Pasted") })
+        #expect(try Data(contentsOf: app.vaultURL.appending(path: pasted)).starts(with: [0x89, 0x50, 0x4E, 0x47]))
+    }
+
+    @Test func textWinsOverAPictureOfTheText() throws {
+        let tiff = image(.tiff)
+        #expect(PastedImage.read(from: board { $0.setString("cell", forType: .string); $0.setData(tiff, forType: .tiff) }).isEmpty)
+        #expect(PastedImage.read(from: board { $0.setString("text", forType: .string) }).isEmpty)
+        let address = "https://example.com/a.png"
+        #expect(PastedImage.read(from: board {
+            $0.setString(address, forType: .string); $0.setString(address, forType: .URL); $0.setData(tiff, forType: .tiff)
+        }).count == 1)
+    }
+
+    @Test func aFailedPasteIsExplainedAndLeavesTheNoteAlone() async throws {
+        let app = try await AppHarness(["A.md": "x"])
+        defer { app.tearDown() }
+        await app.open("A.md")
+        app.editor.textView.pasteboard = board { $0.writeObjects([app.folder.appending(path: "Gone.png") as NSURL]) }
+        app.press("v", .command)
+        await app.wait { app.overlay is FormSheet }
+        #expect(app.editor.text == "x")
+    }
+
+    @Test(arguments: [Theme.dark, .light]) func imagesFollowTheFilesAndFitTheWidth(_ theme: Theme) async throws {
+        let app = try await AppHarness(
+            ["A.md": "- First point\n- Second point\n  - Nested\n\n![[Chart.png]]\n\n![[Chart.png|120]] ![[None.png]]\n\n`![[Chart.png]]`\n"], theme: theme
+        )
+        defer { app.tearDown() }
+        await app.open("A.md")
+        #expect(fragments(app).isEmpty)
+        let file = app.vaultURL.appending(path: "Chart.png")
+        try image(.png, width: 1600, height: 640).write(to: file)
+        await app.workspace.vault!.refresh()
+        await app.wait("images") { fragments(app).count == 2 }
+        let width = try #require(app.editor.textView.textContainer).size.width
+        #expect(abs(fragments(app)[0].topMargin - 16 - width * 0.4) <= 2)
+        #expect(fragments(app)[1].topMargin == CGFloat(64))
+        app.panel.layoutIfNeeded()
+        try app.snapshot("images-\(theme.rawValue.lowercased())-loading")
+        try await Task.sleep(for: .milliseconds(200))
+        try app.snapshot("images-\(theme.rawValue.lowercased())")
+
+        try FileManager.default.removeItem(at: file)
+        await app.workspace.vault!.refresh()
+        await app.wait("removal") { fragments(app).isEmpty }
+    }
+}
+}

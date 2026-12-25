@@ -69,12 +69,14 @@ public struct VaultRoot: Sendable {
         return try Self.read(path.name, in: folder)
     }
 
-    static func read(_ name: String, in folder: borrowing Descriptor) throws(VaultError) -> FileSnapshot {
-        try requireReadable(try folder.entryStatus(name))
+    static func read(
+        _ name: String, in folder: borrowing Descriptor, limit: Int = NoteFormat.maximumBytes
+    ) throws(VaultError) -> FileSnapshot {
+        try requireReadable(try folder.entryStatus(name), limit: limit)
         let file = try folder.openFile(name)
         let info = try file.status()
-        try requireReadable(info)
-        let data = try file.readAll(limit: NoteFormat.maximumBytes)
+        try requireReadable(info, limit: limit)
+        let data = try file.readAll(limit: limit)
         return FileSnapshot(
             data: data,
             identity: FileIdentity(info),
@@ -83,7 +85,7 @@ public struct VaultRoot: Sendable {
         )
     }
 
-    private static func requireReadable(_ info: stat) throws(VaultError) {
+    private static func requireReadable(_ info: stat, limit: Int) throws(VaultError) {
         switch info.st_mode & S_IFMT {
         case S_IFREG: break
         case S_IFLNK: throw .symbolicLink
@@ -91,7 +93,7 @@ public struct VaultRoot: Sendable {
         }
         // Reading a dataless file would make the system download it.
         if info.st_flags & UInt32(SF_DATALESS) != 0 { throw .notDownloaded }
-        if info.st_size > NoteFormat.maximumBytes { throw .tooLarge }
+        if info.st_size > limit { throw .tooLarge }
     }
 
     /// True when the name is taken according to the volume's own case and Unicode rules.

@@ -141,6 +141,11 @@ extension WorkspaceController {
 
     func followLink(_ target: String) {
         guard let vault else { return }
+        if ImageName.isImage(target) {
+            let image = active.flatMap { ImageEmbed.resolve(target, from: $0.path, in: vault.listing) }
+            if let image { NSWorkspace.shared.open(vault.root.url(for: image)) }
+            return
+        }
         switch WikiLink.resolve(target, in: vault.listing) {
         case .note(let path):
             open(path)
@@ -159,6 +164,28 @@ extension WorkspaceController {
     }
 
     // MARK: Clipboard
+
+    /// Saves pasted images where Obsidian would put them, then links them at the cursor.
+    func paste(_ images: [PastedImage], into note: OpenNote) async {
+        guard let vault else { return }
+        let path = note.path
+        let date = now()
+        do {
+            let (rules, saved) = try await vault.root.run { root in
+                let rules = root.attachmentRules()
+                let saved = try images.map { image in
+                    if case .file(let url) = image, let existing = root.path(for: url) { return existing }
+                    let (name, data) = try image.contents(pastedAt: date)
+                    return try root.addImage(data, named: name, for: path, rules: rules)
+                }
+                return (rules, saved)
+            }
+            note.editor?.insertAtCursor(saved.map { rules.embed($0, in: path, listing: vault.listing) }.joined(separator: "\n"))
+            await vault.refresh()
+        } catch {
+            showProblem("Can't paste the image", error)
+        }
+    }
 
     func pasteAsQuote() {
         guard let text = NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .newlines), !text.isEmpty else {

@@ -73,9 +73,16 @@ macOS also uses ⌃⌥Space if you have two or more keyboard layouts. In that ca
 | ⇧⌘D | Open the daily note |
 | ⇧⌘O | Open the note in Obsidian |
 | ⇧⌘V | Import a Chrome capture |
-| ⌘-click | Follow a `[[wikilink]]` |
+| ⌘V | Paste text or an image |
+| ⌘-click | Follow a `[[wikilink]]` or open an image |
 | ⌘, / ⌘Q | Settings / quit |
 | Esc | Close the top layer, then hide the panel |
+
+### Images
+
+Paste a screenshot, an image from a browser, or an image file from Finder. Margin saves it in the vault and adds a link such as `![[Pasted image 20260105093000.png]]`. The image appears above its link.
+
+Margin follows the vault's Obsidian settings for the attachment folder and the link format. Without settings, images go to the vault root. `![[image.png|300]]` sets the width. Margin doesn't load images from the internet, and it doesn't show SVG files.
 
 ## Chrome capture (optional)
 

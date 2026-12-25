@@ -46,6 +46,7 @@ final class VaultAccess {
 @MainActor
 final class OpenVault {
     let root: VaultRoot
+    let images: ImageStore
     private(set) var listing = VaultListing.empty
     private(set) var search = PathSearch(paths: [])
     private(set) var isIndexed = false
@@ -58,6 +59,7 @@ final class OpenVault {
 
     init(root: VaultRoot) {
         self.root = root
+        images = ImageStore(root: root)
         watcher = VaultWatcher(root: root) { [weak self] change in
             Task { @MainActor in self?.handle(change) }
         }
@@ -100,5 +102,6 @@ final class OpenVault {
         watcher = nil
         onListingChange = nil
         onFilesChange = nil
+        images.onChange = nil
     }
 }
