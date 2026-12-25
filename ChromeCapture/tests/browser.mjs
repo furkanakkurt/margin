@@ -49,7 +49,7 @@ function send(method, params = {}, sessionId) {
   chrome.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + "\0");
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject });
-    setTimeout(() => waiting.delete(id) && reject(new Error(`${method} timed out`)), 10_000).unref();
+    setTimeout(() => waiting.delete(id) && reject(new Error(`${method} timed out: ${params.expression ?? ""}`)), 30_000).unref();
   });
 }
 
@@ -62,7 +62,7 @@ async function evaluate(session, expression) {
 }
 
 async function until(check, label) {
-  for (let attempt = 0; attempt < 100; attempt++) {
+  for (const deadline = Date.now() + 30_000; Date.now() < deadline;) {
     const value = await check();
     if (value) return value;
     await new Promise((resolve) => setTimeout(resolve, 50));

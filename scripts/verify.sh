@@ -18,7 +18,7 @@ start() {
 start core scripts/swift-test.sh MarginCore
 start app scripts/swift-test.sh .
 start release scripts/release.sh
-start capture node --test ChromeCapture/tests/
+start capture node --test ChromeCapture/tests/*.test.mjs
 start capture-browser node ChromeCapture/tests/browser.mjs
 
 failed=0

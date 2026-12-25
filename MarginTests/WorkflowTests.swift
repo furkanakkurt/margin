@@ -307,6 +307,8 @@ extension AppTests {
         await app.open(day.string)
         app.editor.textView.setSelectedRange(NSRange(location: 6, length: 0))
         app.type("unsaved")
+        // AppKit closes an undo step at the end of the event. A user can't type and insert in the same event.
+        await app.wait("undo step") { app.editor.textView.undoManager?.groupingLevel == 0 }
 
         app.workspace.showCapture(capture)
         let sheet = try #require(app.overlay as? CaptureSheet)
