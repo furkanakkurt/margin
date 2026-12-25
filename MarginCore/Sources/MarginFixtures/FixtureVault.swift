@@ -13,7 +13,7 @@ public enum FixtureVault {
 
         let topics = ["Reading", "Projects", "İstanbul", "Günlük", "Research 10", "Research 9", "Archive"]
         let titles = ["Index", "Meeting", "çalışma", "Café", "README", "Idea", "Şiir 🌿"]
-        for number in 0..<count {
+        for number in 0..<count { try autoreleasepool {
             let folder = root
                 .appending(path: topics[number % topics.count])
                 .appending(path: "Set \(number / topics.count % 40)")
@@ -24,7 +24,7 @@ public enum FixtureVault {
             let title = isRepeated ? "\(titles[number / 10 % titles.count]) \(number / 280)" : "Note \(number)"
             let body = "# \(title)\n\nSynthetic note \(number).\n"
             try Data(body.utf8).write(to: folder.appending(path: title + ".md"))
-        }
+        } }
 
         try files.createDirectory(at: root.appending(path: ".obsidian"), withIntermediateDirectories: true)
         try Data("{}".utf8).write(to: root.appending(path: ".obsidian/app.json"))

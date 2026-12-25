@@ -98,7 +98,7 @@ final class ProfileRun: NSObject {
         var times: [Double] = []
         for number in 0..<100 {
             let started = CACurrentMediaTime()
-            _ = workspace.vault!.search.matches(for: queries[number % queries.count], recent: workspace.recent)
+            autoreleasepool { _ = workspace.vault!.search.matches(for: queries[number % queries.count], recent: workspace.recent) }
             times.append(CACurrentMediaTime() - started)
         }
         report("search 10,000 paths", samples: times)

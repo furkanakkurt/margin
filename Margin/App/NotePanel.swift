@@ -27,6 +27,8 @@ final class NotePanel: NSPanel {
         minSize = PanelPlacement.minimumSize
         isOpaque = false
         backgroundColor = .clear
+        // All colors are sRGB. In the display's own space, macOS would cache about 1 MB per color conversion.
+        colorSpace = .sRGB
         isRestorable = false
         tabbingMode = .disallowed
     }

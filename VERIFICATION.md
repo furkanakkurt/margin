@@ -53,14 +53,16 @@ To repeat it, run `./scripts/profile.sh --focus` and go to a fullscreen app with
 
 | Measure | Target | Result |
 | --- | --- | --- |
-| Shortcut to first frame, 100 times | p95 < 50 ms | median 8.3 ms, p95 15.2 ms |
-| Shortcut to keyboard focus, 100 times | recorded | median 8.3 ms, p95 15.2 ms |
-| Shortcut to first frame, five tabs, 200 times | p95 < 50 ms | p95 14.8 to 15.9 ms |
-| Search, 100 times | p95 < 50 ms | median 0.7 ms, p95 3.6 ms |
-| Memory while editing | < 60 MiB | 38.3 MiB |
-| Memory hidden, after 60 s | < 30 MiB | **36.9 MiB, over the target** |
-| Memory with five tabs, after 50 and 200 cycles | no growth | 40.6 and 42.0 MiB |
-| Idle CPU, hidden, 60 s | < 0.5 % | 0.004 % |
+| Shortcut to first frame, 100 times | p95 < 50 ms | median 9.6 ms, p95 13.9 ms |
+| Shortcut to keyboard focus, 100 times | recorded | median 9.6 ms, p95 13.9 ms |
+| Shortcut to first frame, five tabs, 200 times | p95 < 50 ms | p95 13.6 to 14.5 ms |
+| Search, 100 times | p95 < 50 ms | median 0.8 ms, p95 3.2 ms |
+| Memory while editing | < 60 MiB | 41.0 MiB |
+| Memory hidden, after 60 s | < 30 MiB | **35.3 MiB, over the target** |
+| Memory with five tabs, after 50 and 200 cycles | no growth | 38.2 and 38.5 MiB |
+| Idle CPU, hidden, 60 s | < 0.5 % | 0.005 % |
 | App size | < 10 MiB | 1.5 MB |
 
 Memory is the physical footprint. "First frame" is the first display refresh after drawing, without the delay of the display.
+
+Margin's own data takes about 3 MiB of the hidden memory. Most of the rest belongs to macOS frameworks: color conversion tables, icons, fonts and the menu bar item.
