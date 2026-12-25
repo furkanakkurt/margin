@@ -15,6 +15,7 @@ final class EditorController: NSObject, DocumentEditor, NSTextViewDelegate {
     var onCompletionCommand: ((Selector) -> Bool)?
     var onCompositionEnd: (() -> Void)?
     var onPasteImages: (([PastedImage]) -> Void)?
+    var indentation: () -> Indentation = { Indentation() }
 
     private let titleLabel = NSTextField.label(size: 20, weight: .semibold)
     private let history = UndoManager()
@@ -165,8 +166,16 @@ final class EditorController: NSObject, DocumentEditor, NSTextViewDelegate {
         guard let edit = MarkdownEditing.toggle(
             emphasis, in: textView.string as NSString, selection: textView.selectedRange(), lines: styler.lines
         ) else { return }
-        // Only the cursor moves when the styled text ends here. That is not a change to undo or save.
-        if edit.range.length == 0, edit.replacement.isEmpty { textView.setSelectedRange(edit.selection) } else { apply(edit) }
+        applyIfChanged(edit)
+    }
+
+    /// Some edits only move the cursor. That is not a change to undo or save.
+    private func applyIfChanged(_ edit: TextEdit) {
+        if (textView.string as NSString).substring(with: edit.range) == edit.replacement {
+            textView.setSelectedRange(edit.selection)
+        } else {
+            apply(edit)
+        }
     }
 
     private func toggleEdit(at index: Int) -> TextEdit? {
@@ -292,6 +301,15 @@ extension EditorController: EditorTextViewDelegate {
             in: textView.string as NSString, selection: textView.selectedRange(), lines: styler.lines
         ) else { return false }
         apply(edit)
+        return true
+    }
+
+    func editorPressedTab(_ change: LevelChange) -> Bool {
+        guard textView.isEditable, let edit = MarkdownEditing.changeLevel(
+            change, in: textView.string as NSString, selection: textView.selectedRange(),
+            lines: styler.lines, indentation: indentation()
+        ) else { return false }
+        applyIfChanged(edit)
         return true
     }
 

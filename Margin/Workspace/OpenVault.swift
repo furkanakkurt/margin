@@ -49,6 +49,8 @@ final class OpenVault {
     let images: ImageStore
     private(set) var listing = VaultListing.empty
     private(set) var search = PathSearch(paths: [])
+    /// Read with the listing, so a key press never waits for the disk.
+    private(set) var indentation = Indentation()
     private(set) var isIndexed = false
     var onListingChange: (() -> Void)?
     /// Paths that other programs touched, or nil when any file may have changed.
@@ -80,15 +82,16 @@ final class OpenVault {
     func refresh() async {
         scan?.cancel()
         let root = root
-        let work = Task.detached(priority: .userInitiated) { () -> (VaultListing, PathSearch)? in
+        let work = Task.detached(priority: .userInitiated) { () -> (VaultListing, PathSearch, Indentation)? in
             guard let listing = try? root.list(isCancelled: { Task.isCancelled }) else { return nil }
-            return (listing, PathSearch(paths: listing.notes.map(\.path)))
+            return (listing, PathSearch(paths: listing.notes.map(\.path)), root.indentation())
         }
         let task = Task {
             let result = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
-            guard !Task.isCancelled, let (listing, search) = result else { return }
+            guard !Task.isCancelled, let (listing, search, indentation) = result else { return }
             self.listing = listing
             self.search = search
+            self.indentation = indentation
             isIndexed = true
             onListingChange?()
         }

@@ -1,6 +1,6 @@
 # Verification
 
-Version 1.1.0, 25 December 2026. The Chrome test, the speed test and the runs on GitHub Macs used version 1.0.0.
+Version 1.1.1, 25 December 2026. The Chrome test and the speed test used version 1.0.0.
 
 - **Passed**: all listed steps ran.
 - **Partly**: the listed evidence passed. "Open" names the rest.
@@ -31,8 +31,9 @@ Not tested: macOS 14, Intel.
 | F04 | Competing writes | Passed | A second writer and a failure at each of 7 save stages. 20 simultaneous creations with one winner | |
 | F05 | Volumes and errors | Partly | Real disk images: full, disconnected, ExFAT, HFS+. Read-only file, swapped link, rename, deletion | Stale bookmark |
 | F06 | Recovery | Passed | `kill -9` at each of 7 save stages, limits, cleanup, refused quit | |
+| N02 | List levels | Passed | Real Tab and Shift-Tab key presses: cursor, several lines, undo, tasks, numbers, code blocks, tabs and spaces from the vault settings | |
 | N01 | Bullets and images | Partly | Bullets change only the display. Paste of PNG, TIFF and files; Obsidian's folder and link settings; name conflicts; linked folders. A sandboxed test app can read a file copied to the clipboard. 40 photos of 12 megapixels: 30 MB more memory, 10 MB after the pictures are freed | Paste by hand from a screenshot, a browser and Finder |
-| R01 | Signature and notarization | Passed | Apple accepted the app and the DMG. Gatekeeper accepts both with the mark of a downloaded file, and the ticket is attached to both | |
+| R03 | Signature and notarization | Passed | Apple accepted the app and the DMG. Gatekeeper accepts both with the mark of a downloaded file, and the ticket is attached to both | |
 | M01 | Markdown | Partly | Bold, italic, tasks, links, templates, midnight, encoded Obsidian links | Opening a link in Obsidian |
 | C01 | Chrome capture | Partly | 12 shared fixtures in Swift and JavaScript. Real Chrome: page, selection, form field, restricted page, 70,000 characters | The full path by hand |
 | R01 | Speed and memory | Partly | See below | Instruments traces |

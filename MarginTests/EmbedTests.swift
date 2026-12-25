@@ -31,6 +31,53 @@ extension AppTests {
         #expect(app.disk("A.md")?.hasPrefix("- new\n* star\n  + plus") == true)
     }
 
+    // MARK: Levels
+
+    @Test func tabChangesTheLevelOfAListItem() async throws {
+        let app = try await AppHarness(["A.md": "- one\n- two\nplain"])
+        defer { app.tearDown() }
+        await app.open("A.md")
+        let view = app.editor.textView
+        view.setSelectedRange(NSRange(location: 11, length: 0))
+        app.press("tab")
+        #expect(app.editor.text == "- one\n\t- two\nplain")
+        #expect(view.selectedRange() == NSRange(location: 12, length: 0))
+        #expect(shownLines(app)[1] == "\t• two")
+        app.press("tab", .shift)
+        #expect(app.editor.text == "- one\n- two\nplain")
+        app.press("tab", .shift)
+        #expect(app.editor.text == "- one\n- two\nplain")
+        #expect(app.panel.firstResponder === view)
+
+        view.setSelectedRange(NSRange(location: 2, length: 7))
+        app.press("tab")
+        #expect(app.editor.text == "\t- one\n\t- two\nplain")
+        app.press("z", .command)
+        #expect(app.editor.text == "- one\n- two\nplain")
+
+        view.setSelectedRange(NSRange(location: 17, length: 0))
+        app.press("tab")
+        #expect(app.editor.text == "- one\n- two\nplain\t")
+
+        app.press("a", .command)
+        app.type("- one\n- two\n- three with a line that is long enough to wrap in this window\n- [ ] task\n1. number")
+        for (line, levels) in [("two", 1), ("three", 2), ("task", 1), ("number", 1)] {
+            view.setSelectedRange((view.string as NSString).range(of: line))
+            for _ in 0..<levels { app.press("tab") }
+        }
+        #expect(app.editor.text.hasPrefix("- one\n\t- two\n\t\t- three"))
+        try app.snapshot("levels")
+    }
+
+    @Test func tabFollowsTheVaultSetting() async throws {
+        let app = try await AppHarness(["A.md": "- one", ".obsidian/app.json": #"{"useTab":false}"#])
+        defer { app.tearDown() }
+        await app.open("A.md")
+        app.editor.textView.setSelectedRange(NSRange(location: 5, length: 0))
+        app.press("tab")
+        #expect(app.editor.text == "    - one")
+    }
+
     // MARK: Images
 
     private func board(_ fill: (NSPasteboard) -> Void) -> NSPasteboard {

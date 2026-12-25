@@ -6,6 +6,7 @@ protocol EditorTextViewDelegate: AnyObject {
     /// Return true when the event was used, for example to toggle a checkbox.
     func editor(clickedCharacterAt index: Int, isCommandClick: Bool) -> Bool
     func editorPressedReturn() -> Bool
+    func editorPressedTab(_ change: LevelChange) -> Bool
     func editorPressedEscape()
     /// Up, down, Return, Tab and Escape while link completions are visible.
     func editorOfferedToCompletion(_ command: Selector) -> Bool
@@ -97,6 +98,14 @@ final class EditorTextView: NSTextView {
 
     override func insertNewline(_ sender: Any?) {
         if events?.editorPressedReturn() != true { super.insertNewline(sender) }
+    }
+
+    override func insertTab(_ sender: Any?) {
+        if events?.editorPressedTab(.deeper) != true { super.insertTab(sender) }
+    }
+
+    override func insertBacktab(_ sender: Any?) {
+        if events?.editorPressedTab(.shallower) != true { super.insertBacktab(sender) }
     }
 
     override func doCommand(by selector: Selector) {

@@ -62,6 +62,7 @@ macOS also uses ⌃⌥Space if you have two or more keyboard layouts. In that ca
 | ⌘S / ⌘W | Save / close the tab |
 | ⌘T / ⇧⌘[ / ⇧⌘] | New / previous / next tab |
 | ⌘F / ⌘G | Find / next match |
+| Tab / ⇧Tab | Move a list item one level deeper / back |
 | ⌘L | Toggle the task on the current line |
 | ⇧⌘D | Open the daily note |
 | ⇧⌘O | Open the note in Obsidian |

@@ -461,6 +461,7 @@ final class WorkspaceController {
             guard let vault, let note else { return nil }
             return ImageEmbed.resolve(target, from: note.path, in: vault.listing)
         }
+        editor.indentation = { [weak vault] in vault?.indentation ?? Indentation() }
         editor.onEscape = { [weak self] in self?.handleEscape() }
         editor.onOpenLink = { [weak self] target in self?.followLink(target) }
         editor.onCompletionChange = { [weak self, weak editor] completion in

@@ -100,6 +100,55 @@ import Testing
         return result as String
     }
 
+    // MARK: Levels
+
+    /// `‹` and `›` mark a selection, `|` marks the cursor.
+    @Test(arguments: [
+        ("- a|", "\t- a|", "{}"), ("|- a", "\t|- a", "{}"), ("- |", "\t- |", "{}"), ("1. a|b", "\t1. a|b", "{}"),
+        ("- [ ] a|", "\t- [ ] a|", "{}"), ("\t- 👧|", "\t\t- 👧|", "{}"), ("a\n- b|\nc", "a\n\t- b|\nc", "{}"),
+        ("- ‹a\n  - b›\n- c", "\t- ‹a\n\t  - b›\n- c", "{}"), ("- ‹a\n›- b", "\t- ‹a\n›- b", "{}"),
+        ("- ‹a\ntext\n- b›", "\t- ‹a\n\ttext\n\t- b›", "{}"),
+        ("- a|", "    - a|", #"{"useTab":false,"tabSize":2}"#),
+    ])
+    func tabMovesItemsDeeper(_ before: String, _ after: String, _ settings: String) throws {
+        #expect(try changeLevel(.deeper, before, settings) == after)
+    }
+
+    @Test(arguments: [
+        ("\t- a|", "- a|", "{}"), ("- a|", "- a|", "{}"), ("\t|- a", "|- a", "{}"), ("a\n|\t- b", "a\n|- b", "{}"),
+        ("  - a|", "- a|", "{}"), ("      - a|", "\t\t- a|", #"{"tabSize":2}"#), ("      - a|", "  - a|", "{}"),
+        ("\t\t- a|", "    - a|", #"{"useTab":false}"#), ("\t- ‹a\n\t\t- b›\nc", "- ‹a\n\t- b›\nc", "{}"),
+    ])
+    func shiftTabMovesItemsBack(_ before: String, _ after: String, _ settings: String) throws {
+        #expect(try changeLevel(.shallower, before, settings) == after)
+    }
+
+    @Test(arguments: ["text|", "|", "```\n- a|", "- a\n|", "-a|"])
+    func tabLeavesOtherLinesAlone(_ text: String) throws {
+        #expect(try changeLevel(.deeper, text, "{}") == nil)
+    }
+
+    private func changeLevel(_ change: LevelChange, _ marked: String, _ settings: String) throws -> String? {
+        let plain = marked.replacing(/[‹›|]/, with: "") as NSString
+        let marks = marked as NSString
+        let isCursor = !marked.contains("‹")
+        let start = marks.range(of: isCursor ? "|" : "‹").location
+        let length = isCursor ? 0 : marks.range(of: "›").location - start - 1
+        guard let edit = MarkdownEditing.changeLevel(
+            change, in: plain, selection: NSRange(location: start, length: length), lines: LineMap(plain),
+            indentation: Indentation(settings: Data(settings.utf8))
+        ) else { return nil }
+        let result = NSMutableString(string: plain.replacingCharacters(in: edit.range, with: edit.replacement))
+        if isCursor {
+            #expect(edit.selection.length == 0)
+            result.insert("|", at: edit.selection.location)
+        } else {
+            result.insert("›", at: NSMaxRange(edit.selection))
+            result.insert("‹", at: edit.selection.location)
+        }
+        return result as String
+    }
+
     // MARK: Bold
 
     /// `‹` and `›` mark a selection, `|` marks the cursor.

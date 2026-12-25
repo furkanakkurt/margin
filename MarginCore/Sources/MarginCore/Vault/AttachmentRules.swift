@@ -47,7 +47,13 @@ extension VaultRoot {
 
     /// The settings are read for each paste, because Obsidian can change them at any time.
     public func attachmentRules() -> AttachmentRules {
-        AttachmentRules(settings: VaultPath(".obsidian/app.json").flatMap { try? read($0).data })
+        AttachmentRules(settings: obsidianSettings())
+    }
+
+    public func indentation() -> Indentation { Indentation(settings: obsidianSettings()) }
+
+    private func obsidianSettings() -> Data? {
+        VaultPath(".obsidian/app.json").flatMap { try? read($0).data }
     }
 
     /// Saves an image in the vault's attachment folder. A number is added when the name is taken.
