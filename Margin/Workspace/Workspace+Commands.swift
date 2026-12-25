@@ -141,10 +141,14 @@ extension WorkspaceController {
     }
 
     private func registerInsertCommands() {
-        commands.add(
-            .bold, "Bold", aliases: ["strong", "format"], symbol: "bold", group: .insert,
-            shortcuts: [.init("b")], availability: { [unowned self] in needsEditableNote() }
-        ) { [unowned self] in active?.editor?.toggleBold() }
+        for (id, title, alias, key, emphasis) in [
+            (CommandID.bold, "Bold", "strong", "b", Emphasis.bold), (.italic, "Italic", "emphasis", "i", .italic),
+        ] {
+            commands.add(
+                id, title, aliases: [alias, "format"], symbol: id.rawValue, group: .insert,
+                shortcuts: [.init(key)], availability: { [unowned self] in needsEditableNote() }
+            ) { [unowned self] in active?.editor?.toggle(emphasis) }
+        }
         commands.add(
             .toggleTask, "Toggle Task", aliases: ["checkbox", "todo", "done"], symbol: "checkmark.square", group: .insert,
             shortcuts: [.init("l")],

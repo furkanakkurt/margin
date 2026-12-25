@@ -221,7 +221,7 @@ extension AppTests {
         #expect(!app.workspace.commands.run(.toggleTask))
     }
 
-    @Test func commandBMakesTextBoldAndLeavesTheExplorerClosed() async throws {
+    @Test func styleShortcutsFormatTheTextAndLeaveTheExplorerClosed() async throws {
         let app = try await AppHarness(["A.md": "One word here"])
         defer { app.tearDown() }
         await app.open("A.md")
@@ -239,9 +239,14 @@ extension AppTests {
         app.press("b", .command)
         app.type(" plain")
         #expect(app.editor.text == "One word here **bold** plain")
+        app.type(" ")
+        app.press("i", .command)
+        app.type("slanted")
+        app.press("i", .command)
+        #expect(app.editor.text == "One word here **bold** plain *slanted*")
         app.press("s", [.command, .option])
         #expect(app.workspace.view.isExplorerVisible)
-        #expect(app.editor.text == "One word here **bold** plain")
+        #expect(app.editor.text == "One word here **bold** plain *slanted*")
     }
 
     @Test func linkCompletionInsertsAnUnambiguousTarget() async throws {

@@ -78,7 +78,7 @@ final class AppHarness {
     }
 
     private static let keyCodes: [String: CGKeyCode] = [
-        "a": 0, "s": 1, "d": 2, "z": 6, "v": 9, "b": 11, "w": 13, "t": 17, "]": 30, "o": 31, "[": 33,
+        "a": 0, "s": 1, "d": 2, "z": 6, "v": 9, "b": 11, "w": 13, "t": 17, "]": 30, "o": 31, "[": 33, "i": 34,
         "p": 35, "l": 37, "k": 40, ",": 43, "n": 45, "f": 3, "return": 36, "escape": 53, "down": 125, "up": 126,
     ]
 

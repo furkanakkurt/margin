@@ -65,7 +65,7 @@ macOS also uses ⌃⌥Space if you have two or more keyboard layouts. In that ca
 | ⌘K or ⌘P | Search all actions |
 | ⌘O | Open or create a note |
 | ⌘N / ⇧⌘N | New note / new folder |
-| ⌘B | Bold |
+| ⌘B / ⌘I | Bold / italic |
 | ⌥⌘S | Show or hide the explorer |
 | ⌘S / ⌘W | Save / close the tab |
 | ⌘T / ⇧⌘[ / ⇧⌘] | New / previous / next tab |

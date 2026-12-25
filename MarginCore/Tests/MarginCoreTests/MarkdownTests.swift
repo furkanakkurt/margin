@@ -116,17 +116,53 @@ import Testing
         ("👧 ‹👩‍👩‍👧 x›", "👧 **‹👩‍👩‍👧 x›**"), ("```\nco|de\n```", nil), ("‹  ›", nil),
     ] as [(String, String?)])
     func togglesBold(_ before: String, _ after: String?) {
-        #expect(bold(before) == after)
+        #expect(toggled(.bold, before) == after)
     }
 
-    private func bold(_ input: String) -> String? {
+    @Test(arguments: [
+        ("a wo|rd b", "a *wo|rd* b"), ("a *wo|rd* b", "a wo|rd b"), ("_wo|rd_", "wo|rd"), ("‹a *b* c›", "*‹a b c›*"),
+        ("**wo|rd**", "***wo|rd***"), ("***wo|rd***", "**wo|rd**"), ("‹**word**›", "*‹**word**›*"),
+        ("**a ‹b›**", "**a *‹b›***"), ("**a *‹b›***", "**a ‹b›**"), ("**‹a› b**", "***‹a›* b**"), ("***‹a›* b**", "**‹a› b**"),
+        ("**a‹b** c›", "***a‹b** c›*"),
+        ("|", "*|*"), ("*|*", "|"), ("*word|*", "*word*|"), ("*word |*", "*word* |"), ("* it|em", "* *it|em*"), ("2 * 3 |", "2 * 3 *|*"),
+        ("**|**", "***|***"), ("***|***", "**|**"), ("**a |**", "**a *|***"), ("**a *|***", "**a |**"),
+        ("**a *b|***", "**a *b*|**"), ("***a|***", "***a*|**"), ("*a **b**|*", "*a **b***|"),
+        ("`x` | ", "`x` *|* "), ("```\n|\n```", nil),
+    ] as [(String, String?)])
+    func togglesItalic(_ before: String, _ after: String?) {
+        #expect(toggled(.italic, before) == after)
+    }
+
+    @Test(arguments: [
+        ("*wo|rd*", "***wo|rd***"), ("**a *b*|**", "**a *b***|"), ("**a *b |***", "**a *b*** |"), ("*a **b|***", "*a **b**|*"), ("***|***", "*|*"),
+    ])
+    func togglesBoldAroundItalic(_ before: String, _ after: String) {
+        #expect(toggled(.bold, before) == after)
+    }
+
+    @Test(arguments: [
+        ("**a *b***", ["**a *b***"], ["*b*"]), ("***a* b**", ["***a* b**"], ["*a*"]), ("***a** b*", ["**a**"], ["***a** b*"]),
+        ("*a **b***", ["**b**"], ["*a **b***"]), ("**a *b* c**", ["**a *b* c**"], ["*b*"]), ("**a *b**", ["**a *b**"], []),
+        ("***a***", ["***a***"], ["***a***"]), ("**a** *b* **c**", ["**a**", "**c**"], ["*b*"]), ("2 * 3 * 4", [], []),
+    ] as [(String, [String], [String])])
+    func highlightsNestedEmphasis(_ line: String, _ bold: [String], _ italic: [String]) {
+        let units = Array(line.utf16)
+        let spans = MarkdownSyntax.spans(in: units, from: .text)
+        func texts(_ style: MarkdownSyntax.Style) -> [String] {
+            spans.filter { $0.style == style }.map { String(decoding: units[$0.range], as: UTF16.self) }
+        }
+        #expect(texts(.bold) == bold)
+        #expect(texts(.italic) == italic)
+    }
+
+    private func toggled(_ emphasis: Emphasis, _ input: String) -> String? {
         let marks = CharacterSet(charactersIn: "‹›|")
         let positions = input.utf16.enumerated().filter { [0x2039, 0x203A, 0x7C].contains($0.element) }.map(\.offset)
         let start = positions[0]
         let end = positions.count > 1 ? positions[1] - 1 : start
         let text = input.components(separatedBy: marks).joined() as NSString
-        guard let edit = MarkdownEditing.toggleBold(
-            in: text, selection: NSRange(location: start, length: end - start), lines: LineMap(text)
+        guard let edit = MarkdownEditing.toggle(
+            emphasis, in: text, selection: NSRange(location: start, length: end - start), lines: LineMap(text)
         ) else { return nil }
         let result = NSMutableString(string: text.replacingCharacters(in: edit.range, with: edit.replacement))
         if edit.selection.length == 0 {

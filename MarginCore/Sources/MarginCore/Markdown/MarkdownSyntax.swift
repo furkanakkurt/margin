@@ -241,8 +241,21 @@ public enum MarkdownSyntax {
         case (_, 3): [.bold, .italic]
         default: []
         }
-        guard !styles.isEmpty, !isIntraword, next < end, !line[next].isBlank,
-              let close = emphasisEnd(marker, run: run, in: line, from: next, to: end) else { return next }
+        guard !styles.isEmpty, !isIntraword, next < end, !line[next].isBlank else { return next }
+        guard let close = emphasisEnd(marker, run: run, in: line, from: next, to: end) else {
+            guard run == 3 else { return next }
+            // `***a* b**` and `***a** b*`: the styles start together and end apart.
+            for (outer, style) in [(2, Style.bold), (1, .italic)] {
+                guard let close = emphasisEnd(marker, run: outer, in: line, from: open + outer, to: end),
+                      emphasisEnd(marker, run: run - outer, in: line, from: next, to: close) != nil else { continue }
+                spans.append(Span(style: style, range: open..<(close + outer)))
+                spans.append(Span(style: .delimiter, range: open..<(open + outer)))
+                spans.append(Span(style: .delimiter, range: close..<(close + outer)))
+                appendInline(line, from: open + outer, to: close, into: &spans)
+                return close + outer
+            }
+            return next
+        }
 
         for style in styles { spans.append(Span(style: style, range: open..<(close + run))) }
         spans.append(Span(style: .delimiter, range: open..<next))
@@ -253,6 +266,8 @@ public enum MarkdownSyntax {
 
     private static func emphasisEnd(_ marker: UInt16, run: Int, in line: [UInt16], from start: Int, to end: Int) -> Int? {
         var index = start
+        /// Length of the marker that opened a style inside this one.
+        var inner = 0
         while index < end {
             if line[index] == .backslash {
                 index += 2
@@ -270,7 +285,15 @@ public enum MarkdownSyntax {
             let length = line[index..<end].prefix { $0 == marker }.count
             let after = index + length
             let endsWord = marker != .underscore || after == end || !line[after].isWordUnit
-            if length == run, !line[index - 1].isBlank, endsWord { return index }
+            let canClose = index > start && !line[index - 1].isBlank && endsWord
+            if canClose, length == run { return index }
+            // `**a *b***`: the inner style ends first.
+            if canClose, inner > 0, length == inner + run { return index + inner }
+            if canClose, length == inner {
+                inner = 0
+            } else if length != run, length < 3, after < end, !line[after].isBlank {
+                inner = length
+            }
             index = after
         }
         return nil
