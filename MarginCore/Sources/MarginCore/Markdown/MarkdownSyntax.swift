@@ -65,13 +65,33 @@ public enum MarkdownSyntax {
         state.isCode || Self.state(after: line, from: state).isCode
     }
 
+    /// The ends of a code block that a line forms. Lines between the fences form none.
+    public struct BlockEdges: OptionSet, Sendable {
+        public let rawValue: Int
+        public init(rawValue: Int) { self.rawValue = rawValue }
+        public static let top = BlockEdges(rawValue: 1)
+        public static let bottom = BlockEdges(rawValue: 2)
+    }
+
+    /// Nil when the line isn't part of a fenced code block.
+    public static func codeBlockEdges(of line: some RandomAccessCollection<UInt16>, from state: LineState) -> BlockEdges? {
+        let after = Self.state(after: line, from: state)
+        return switch (state, after) {
+        case (.fence, .fence): []
+        case (.fence, _): .bottom
+        case (_, .fence): .top
+        default: nil
+        }
+    }
+
     private static func isFrontmatterEdge(_ line: [UInt16]) -> Bool {
         line.starts(with: "---".utf16) && line.dropFirst(3).allSatisfy { $0 == .space || $0 == .tab }
     }
 
     private static func fence(in line: [UInt16]) -> (marker: UInt16, length: Int, isBare: Bool)? {
-        let indent = line.prefix { $0 == .space }.count
-        guard indent < 4, indent < line.count else { return nil }
+        // Any indentation is allowed, as in Obsidian, because a block inside a list is indented like its item.
+        let indent = line.prefix { $0.isBlank }.count
+        guard indent < line.count else { return nil }
         let marker = line[indent]
         guard marker == .backtick || marker == .tilde else { return nil }
         let length = line[indent...].prefix { $0 == marker }.count
