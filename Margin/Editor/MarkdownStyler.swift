@@ -41,9 +41,13 @@ final class MarkdownStyler: NSObject, @preconcurrency NSTextContentStorageDelega
     func textContentStorage(_ content: NSTextContentStorage, textParagraphWith range: NSRange) -> NSTextParagraph? {
         guard isEnabled, let storage = content.textStorage, NSMaxRange(range) <= storage.length else { return nil }
         let line = lines.lineRange(at: range.location)
-        guard line.location == range.location, line.length > 0, line.length <= range.length else { return nil }
+        guard line.location == range.location, range.length > 0, line.length <= range.length else { return nil }
         let units = Array((storage.string as NSString).substring(with: line).utf16)
-        let spans = MarkdownSyntax.spans(in: units, from: lines.state(at: range.location))
+        let state = lines.state(at: range.location)
+        if let edges = MarkdownSyntax.codeBlockEdges(of: units, from: state) {
+            return codeParagraph(storage.attributedSubstring(from: range), edges: edges)
+        }
+        let spans = MarkdownSyntax.spans(in: units, from: state)
         guard !spans.isEmpty else { return nil }
 
         let paragraph = NSMutableAttributedString(attributedString: storage.attributedSubstring(from: range))
@@ -60,9 +64,23 @@ final class MarkdownStyler: NSObject, @preconcurrency NSTextContentStorageDelega
     func textLayoutManager(
         _ manager: NSTextLayoutManager, textLayoutFragmentFor location: any NSTextLocation, in element: NSTextElement
     ) -> NSTextLayoutFragment {
-        element is ImageParagraph
-            ? ImageFragment(textElement: element, range: element.elementRange)
-            : NSTextLayoutFragment(textElement: element, range: element.elementRange)
+        switch element {
+        case is ImageParagraph: ImageFragment(textElement: element, range: element.elementRange)
+        case is CodeParagraph: CodeFragment(textElement: element, range: element.elementRange)
+        default: NSTextLayoutFragment(textElement: element, range: element.elementRange)
+        }
+    }
+
+    private var codeFont: NSFont { .monospacedSystemFont(ofSize: (fontSize * 0.92).rounded(), weight: .regular) }
+
+    private func codeParagraph(_ line: NSAttributedString, edges: MarkdownSyntax.BlockEdges) -> NSTextParagraph {
+        let text = NSMutableAttributedString(attributedString: line)
+        // This includes the line break, so empty lines are as high as the others.
+        text.addAttributes(
+            [.font: codeFont, .foregroundColor: edges.isEmpty ? Palette.text : Palette.muted],
+            range: NSRange(location: 0, length: text.length)
+        )
+        return CodeParagraph(attributedString: text, edges: edges)
     }
 
     /// Tasks keep their marker, because `[ ]` already shows what they are.
@@ -117,9 +135,10 @@ final class MarkdownStyler: NSObject, @preconcurrency NSTextContentStorageDelega
         case .strikethrough:
             text.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: range)
             color(Palette.muted)
-        case .code, .codeBlock:
-            font(.monospacedSystemFont(ofSize: (fontSize * 0.92).rounded(), weight: .regular))
+        case .code:
+            font(codeFont)
             text.addAttribute(.backgroundColor, value: Palette.hover, range: range)
+        case .codeBlock: break // Has its own paragraph.
         case .frontmatter:
             font(.monospacedSystemFont(ofSize: (fontSize * 0.86).rounded(), weight: .regular))
             color(Palette.muted)

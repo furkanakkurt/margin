@@ -36,10 +36,25 @@ import Testing
         #expect(code == [true, true, true, true, true, true, true, false, true, true, true, false])
     }
 
+    @Test func findsIndentedFences() {
+        func edges(_ text: String) -> [Int] {
+            let map = LineMap(text as NSString)
+            var offset = 0
+            return text.components(separatedBy: "\n").map { line in
+                defer { offset += line.utf16.count + 1 }
+                return MarkdownSyntax.codeBlockEdges(of: Array(line.utf16), from: map.state(at: offset))?.rawValue ?? -1
+            }
+        }
+        #expect(edges("- a\n\t```js\n\tb\n\n\t```\nc") == [-1, 1, 0, 0, 2, -1])
+        #expect(edges("1. a\n        ~~~\nb\n  ~~~\nc") == [-1, 1, 0, 2, -1])
+        #expect(edges("```\na") == [1, 0])
+        #expect(edges("---\na: 1\n---\na ``` b\n```a`") == [-1, -1, -1, -1, -1])
+    }
+
     /// Random edits must leave the incremental map equal to one built from scratch.
     @Test func incrementalUpdatesMatchAFullScan() {
         var random = SeededGenerator(seed: 42)
-        let pieces = ["```\n", "~~~", "\n", "text", "---\n", "\n\n", "`", "İ👩‍👧", "# h\n", ""]
+        let pieces = ["```\n", "\t```\n", "~~~", "\n", "text", "---\n", "\n\n", "`", "İ👩‍👧", "# h\n", ""]
         for _ in 0..<300 {
             let text = NSMutableString(string: (0..<8).map { _ in pieces.randomElement(using: &random)! }.joined())
             var map = LineMap(text)

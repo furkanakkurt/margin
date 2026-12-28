@@ -107,6 +107,53 @@ extension AppTests {
         #expect(app.editor.text == "    - one")
     }
 
+    // MARK: Code blocks
+
+    @Test(arguments: [Theme.dark, .light])
+    func codeBetweenFencesIsOneBlock(_ theme: Theme) async throws {
+        let app = try await AppHarness(["A.md": "Before\n\nlet a = 1\n\n# no heading\nAfter\n"], theme: theme)
+        defer { app.tearDown() }
+        await app.open("A.md")
+        let view = app.editor.textView
+        func blocks() -> [[CGRect]] {
+            var groups: [[CGRect]] = [[]]
+            view.textLayoutManager!.enumerateTextLayoutFragments(from: nil, options: [.ensuresLayout]) { fragment in
+                if let code = fragment as? CodeFragment {
+                    groups[groups.count - 1].append(code.background.offsetBy(dx: code.layoutFragmentFrame.minX, dy: code.layoutFragmentFrame.minY))
+                } else if groups.last != [] {
+                    groups.append([])
+                }
+                return true
+            }
+            return groups.filter { !$0.isEmpty }
+        }
+        func type(_ text: String, before next: String) {
+            view.setSelectedRange(NSRange(location: (view.string as NSString).range(of: next).location, length: 0))
+            for character in text { character == "\n" ? app.pressReturn() : app.type(String(character)) }
+        }
+        #expect(blocks().isEmpty)
+        type("```swift\n", before: "let a")
+        #expect(blocks().map(\.count) == [5])
+        type("```\n", before: "After")
+        #expect(blocks().map(\.count) == [5])
+        #expect(shownLines(app).contains("# no heading"))
+
+        view.setSelectedRange(NSRange(location: view.string.utf16.count, length: 0))
+        app.type("- item\n\t```\n\tcode\n\t```\n")
+        let width = try #require(view.textContainer).size.width
+        #expect(blocks().map(\.count) == [5, 3])
+        for block in blocks() {
+            #expect(block.allSatisfy { $0.minX == block[0].minX && $0.width == width + 16 && $0.height > 10 })
+            #expect(zip(block, block.dropFirst()).allSatisfy { $0.maxY == $1.minY })
+        }
+        // The empty line below the last fence isn't part of the block.
+        #expect(blocks()[1][2].height < blocks()[1][1].height * 1.5)
+        try app.snapshot("code-\(theme.rawValue.lowercased())")
+
+        type("x", before: "```swift")
+        #expect(blocks().first?.count != 5)
+    }
+
     // MARK: Images
 
     private func board(_ fill: (NSPasteboard) -> Void) -> NSPasteboard {
