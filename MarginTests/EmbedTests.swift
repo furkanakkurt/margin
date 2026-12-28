@@ -142,6 +142,8 @@ extension AppTests {
         app.type("- item\n\t```\n\tcode\n\t```\n")
         let width = try #require(view.textContainer).size.width
         #expect(blocks().map(\.count) == [5, 3])
+        print("DIAG early \(width) late \(view.textContainer!.size.width) view \(view.frame) scroll \(app.editor.scrollView.frame) style \(app.editor.scrollView.scrollerStyle.rawValue) preferred \(NSScroller.preferredScrollerStyle.rawValue)")
+        for block in blocks() { print("DIAG block", block) }
         for block in blocks() {
             #expect(block.allSatisfy { $0.minX == block[0].minX && $0.width == width + 16 && $0.height > 10 })
             #expect(zip(block, block.dropFirst()).allSatisfy { $0.maxY == $1.minY })
