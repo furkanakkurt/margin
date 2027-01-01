@@ -206,7 +206,7 @@ extension WorkspaceController {
                     if isRecording { hotKey.unbind() } else if let saved = preferences.hotKey { try? hotKey.bind(saved) }
                 },
                 changeVault: { [weak self] in self?.chooseVault() },
-                pickFolder: { [weak self] in self?.pickFolder($0) },
+                pickFolder: { [weak self] in self?.pickFolder(alternative: $0, $1) },
                 clearHistory: { [weak self] in self?.confirmClearHistory() },
                 showRecovery: { [weak self] in self?.showRecovery() }
             )

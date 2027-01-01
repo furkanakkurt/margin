@@ -17,6 +17,13 @@ public struct AttachmentRules: Equatable, Sendable {
         linkFormat = (values["newLinkFormat"] as? String).flatMap(LinkFormat.init) ?? linkFormat
     }
 
+    /// Keeps the link settings, but saves every image in `folder`.
+    public func saving(in folder: VaultPath) -> AttachmentRules {
+        var rules = self
+        rules.folder = folder.isRoot ? "/" : folder.string
+        return rules
+    }
+
     func folder(for note: VaultPath) -> VaultPath {
         let base = folder == "." || folder.hasPrefix("./") ? note.parent : .root
         return base.following(folder) ?? .root

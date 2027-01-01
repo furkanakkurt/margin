@@ -99,6 +99,11 @@ final class Preferences {
         get { value("noteTemplate", default: nil) }
         set { store(newValue, "noteTemplate") }
     }
+    /// Nil when pasted images go where Obsidian would put them.
+    var imageFolder: VaultPath? {
+        get { value("imageFolder", default: nil) }
+        set { store(newValue, "imageFolder") }
+    }
     var dailyFolder: VaultPath {
         get { value("dailyFolder", default: VaultPath("Daily")!) }
         set { store(newValue, "dailyFolder") }

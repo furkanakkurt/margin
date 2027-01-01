@@ -76,7 +76,13 @@ macOS also uses ⌃⌥Space if you have two or more keyboard layouts. In that ca
 
 Paste a screenshot, an image from a browser, or an image file from Finder. Margin saves it in the vault and adds a link such as `![[Pasted image 20260105093000.png]]`. The image appears above its link.
 
-Margin follows the vault's Obsidian settings for the attachment folder and the link format. Without settings, images go to the vault root. `![[image.png|300]]` sets the width. Margin doesn't load images from the internet, and it doesn't show SVG files.
+Margin follows the vault's Obsidian settings for the attachment folder and the link format. Without settings, images go to the vault root. To use another folder, open Settings and change "Pasted images". `![[image.png|300]]` sets the width. Margin doesn't load images from the internet, and it doesn't show SVG files.
+
+Obsidian shows every image in its file explorer. To hide them, keep them in one folder, for example `Images`, and add a CSS snippet in Obsidian under Settings > Appearance. Notes still show the images. Don't use a folder that starts with a dot: Obsidian can't find images in it.
+
+```css
+.nav-folder:has(> .nav-folder-title[data-path="Images"]) { display: none; }
+```
 
 ## Chrome capture (optional)
 
@@ -112,7 +118,7 @@ Version 1.0.0 had a different signature. After the update from 1.0.0, macOS can 
 - The vault must be on an APFS volume. Other volumes open read-only.
 - These files open read-only: mixed line endings, invalid UTF-8, binary data, over 5 MB, hard links, symbolic links, and cloud files that aren't downloaded.
 - Margin can't rename, move or delete notes. Use Finder or Obsidian.
-- Margin colors Markdown source. It doesn't show previews or images.
+- Margin colors Markdown source. It doesn't hide the Markdown characters or show a preview of the page.
 - macOS adds the `com.apple.quarantine` flag to the files that Margin saves. The flag has no effect on text files.
 
 [VERIFICATION.md](VERIFICATION.md) lists what is tested, on which systems, and what isn't.

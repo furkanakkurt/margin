@@ -136,6 +136,12 @@ final class AppHarness {
     }
 }
 
+extension NSView {
+    func descendants<View: NSView>(of type: View.Type) -> [View] {
+        subviews.flatMap { view in (view as? View).map { [$0] } ?? [] } + subviews.flatMap { $0.descendants(of: type) }
+    }
+}
+
 let sampleNote = """
 ---
 tags: [reading, attention]

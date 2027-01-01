@@ -69,18 +69,23 @@ extension WorkspaceController {
         })
     }
 
-    func pickFolder(_ completion: @escaping (VaultPath) -> Void) {
+    /// `alternative` is a first row for a choice that isn't a folder.
+    func pickFolder(alternative: PickerRow? = nil, _ completion: @escaping (VaultPath) -> Void) {
         guard let vault else { return }
         let folders = [VaultPath.root] + vault.listing.folders
         view.overlays.present(PickerLayer(placeholder: "Find a folder", placement: .top) { query, show in
-            let needle = PathSearch.fold(query.trimmingCharacters(in: .whitespaces))
+            let needle = String(decoding: PathSearch.fold(query.trimmingCharacters(in: .whitespaces)), as: UTF8.self)
+            func matches(_ text: String) -> Bool {
+                needle.isEmpty || String(decoding: PathSearch.fold(text), as: UTF8.self).contains(needle)
+            }
+            let first = [alternative].compactMap { $0 }.filter { matches($0.title) }
             let rows = folders
-                .filter { needle.isEmpty || String(decoding: PathSearch.fold($0.string), as: UTF8.self).contains(String(decoding: needle, as: UTF8.self)) }
+                .filter { matches($0.string) }
                 .prefix(200)
                 .map { folder in
                     PickerRow(symbol: "folder", title: folder.isRoot ? vault.root.url.lastPathComponent : folder.string) { completion(folder) }
                 }
-            show([PickerSection(title: nil, rows: Array(rows))])
+            show([PickerSection(title: nil, rows: first + rows)])
         })
     }
 
@@ -165,14 +170,16 @@ extension WorkspaceController {
 
     // MARK: Clipboard
 
-    /// Saves pasted images where Obsidian would put them, then links them at the cursor.
+    /// Saves pasted images in the folder from Settings or where Obsidian would put them, then links them at the cursor.
     func paste(_ images: [PastedImage], into note: OpenNote) async {
         guard let vault else { return }
         let path = note.path
         let date = now()
+        let folder = preferences.imageFolder
         do {
             let (rules, saved) = try await vault.root.run { root in
-                let rules = root.attachmentRules()
+                var rules = root.attachmentRules()
+                if let folder { rules = rules.saving(in: folder) }
                 let saved = try images.map { image in
                     if case .file(let url) = image, let existing = root.path(for: url) { return existing }
                     let (name, data) = try image.contents(pastedAt: date)

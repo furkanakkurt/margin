@@ -75,7 +75,7 @@ final class SettingsSheet: FormSheet {
         var bindHotKey: (HotKey?) -> String?
         var suspendHotKey: (Bool) -> Void
         var changeVault: () -> Void
-        var pickFolder: (@escaping (VaultPath) -> Void) -> Void
+        var pickFolder: (_ alternative: PickerRow?, _ completion: @escaping (VaultPath) -> Void) -> Void
         var clearHistory: () -> Void
         var showRecovery: () -> Void
     }
@@ -162,36 +162,53 @@ final class SettingsSheet: FormSheet {
         guard let vault else { return }
 
         let preferences = preferences
-        func folderRow(_ title: String, _ folder: VaultPath, _ store: @escaping (VaultPath) -> Void) {
-            func name(_ path: VaultPath) -> String { path.isRoot ? vault.root.url.lastPathComponent : path.string }
+        func label(_ path: VaultPath) -> String { path.isRoot ? vault.root.url.lastPathComponent : path.string }
+        func folderRow(
+            _ title: String, _ folder: String, alternative: (title: String, choose: () -> Void)? = nil, _ store: @escaping (VaultPath) -> Void
+        ) {
             weak var button: TextButton?
-            let created = TextButton(name(folder)) {
-                actions.pickFolder { picked in
+            func show(_ folder: String) {
+                button?.title = folder
+                button?.setAccessibilityLabel("\(title): \(folder)")
+                button?.invalidateIntrinsicContentSize()
+            }
+            let created = TextButton(folder) {
+                let first = alternative.map { alternative in
+                    PickerRow(symbol: "arrow.uturn.backward", title: alternative.title) {
+                        alternative.choose()
+                        show(alternative.title)
+                    }
+                }
+                actions.pickFolder(first) { picked in
                     store(picked)
-                    button?.title = name(picked)
-                    button?.invalidateIntrinsicContentSize()
+                    show(label(picked))
                 }
             }
             button = created
-            created.setAccessibilityLabel("\(title): \(name(folder))")
+            show(folder)
             addSetting(title, created)
         }
         let templates = [("None", VaultPath?.none)] + vault.listing.notes
             .map(\.path)
             .filter { $0.string.localizedCaseInsensitiveContains("template") }
             .map { ($0.linkTarget, VaultPath?.some($0)) }
-        folderRow("New notes", preferences.newNoteFolder) { preferences.newNoteFolder = $0 }
+        folderRow("New notes", label(preferences.newNoteFolder)) { preferences.newNoteFolder = $0 }
         addSetting("Note template", ChoiceButton(templates, selected: preferences.noteTemplate, label: "Note template") {
             preferences.noteTemplate = $0
         })
-        folderRow("Daily notes", preferences.dailyFolder) { preferences.dailyFolder = $0 }
+        folderRow("Daily notes", label(preferences.dailyFolder)) { preferences.dailyFolder = $0 }
         addSetting("Daily note name", ChoiceButton(
             DailyNote.Format.allCases.map { ($0.rawValue, $0) }, selected: preferences.dailyFormat, label: "Daily note name"
         ) { preferences.dailyFormat = $0 })
         addSetting("Daily template", ChoiceButton(templates, selected: preferences.dailyTemplate, label: "Daily template") {
             preferences.dailyTemplate = $0
         })
-        folderRow("Concept notes", preferences.conceptsFolder) { preferences.conceptsFolder = $0 }
+        folderRow("Concept notes", label(preferences.conceptsFolder)) { preferences.conceptsFolder = $0 }
+        let obsidian = "Same as Obsidian"
+        folderRow(
+            "Pasted images", preferences.imageFolder.map(label) ?? obsidian,
+            alternative: (obsidian, { preferences.imageFolder = nil })
+        ) { preferences.imageFolder = $0 }
         add(NSTextField.paragraph("Templates are notes with “template” in their path. {{title}}, {{date}} and {{time}} are filled in once."))
     }
 

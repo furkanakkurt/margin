@@ -213,6 +213,42 @@ extension AppTests {
         try app.snapshot("image-undone")
     }
 
+    @Test func settingsChooseTheFolderForPastedImages() async throws {
+        let app = try await AppHarness(["A.md": "", "Pics/B.md": "", ".obsidian/app.json": #"{"attachmentFolderPath":"Files"}"#])
+        defer { app.tearDown() }
+        await app.open("A.md")
+        func choose(_ query: String, expecting title: String) throws {
+            app.press(",", .command)
+            let button = try #require(app.workspace.view.descendants(of: NSButton.self).first {
+                $0.accessibilityLabel()?.hasPrefix("Pasted images: ") == true
+            })
+            button.performClick(nil)
+            try app.snapshot("image-folder-picker")
+            app.type(query)
+            app.pressReturn()
+            #expect(button.title == title)
+            #expect(button.accessibilityLabel() == "Pasted images: \(title)")
+            button.scrollToVisible(button.bounds)
+            try app.snapshot("image-folder-\(query)")
+            app.workspace.view.overlays.dismissAll()
+        }
+        func paste(into folder: String) async throws {
+            let before = app.editor.text
+            app.panel.makeFirstResponder(app.editor.textView)
+            app.editor.textView.pasteboard = board { $0.setData(image(.png), forType: .png) }
+            app.press("v", .command)
+            await app.wait("link") { app.editor.text != before }
+            let images = try FileManager.default.contentsOfDirectory(atPath: app.vaultURL.appending(path: folder).path).filter { ImageName.isImage($0) }
+            #expect(images.count == 1, "\(folder)")
+        }
+        try choose("pics", expecting: "Pics")
+        #expect(app.preferences.imageFolder == VaultPath("Pics"))
+        try await paste(into: "Pics")
+        try choose("same", expecting: "Same as Obsidian")
+        #expect(app.preferences.imageFolder == nil)
+        try await paste(into: "Files")
+    }
+
     @Test func copiedFilesKeepTheirNameAndTIFFBecomesPNG() async throws {
         let app = try await AppHarness(["A.md": ""])
         defer { app.tearDown() }

@@ -1,6 +1,6 @@
 # Verification
 
-Version 1.1.3, 28 December 2026. The Chrome test and the speed test used version 1.0.0.
+Version 1.1.4, 1 January 2027. The Chrome test and the speed test used version 1.0.0.
 
 - **Passed**: all listed steps ran.
 - **Partly**: the listed evidence passed. "Open" names the rest.
@@ -33,7 +33,7 @@ Not tested: macOS 14, Intel.
 | F06 | Recovery | Passed | `kill -9` at each of 7 save stages, limits, cleanup, refused quit | |
 | N03 | Code blocks | Passed | Typed key by key: one background from fence to fence with empty lines, fences inside lists, opening and closing around existing text, redraw at three window widths | |
 | N02 | List levels | Passed | Real Tab and Shift-Tab key presses: cursor, several lines, undo, tasks, numbers, code blocks, tabs and spaces from the vault settings. Wrapped lines start under the text of the item at two widths and two text sizes | |
-| N01 | Bullets and images | Partly | Bullets change only the display. Paste of PNG, TIFF and files; Obsidian's folder and link settings; name conflicts; linked folders. A sandboxed test app can read a file copied to the clipboard. 40 photos of 12 megapixels: 30 MB more memory, 10 MB after the pictures are freed | Paste by hand from a screenshot, a browser and Finder |
+| N01 | Bullets and images | Partly | Bullets change only the display. Paste of PNG, TIFF and files; Obsidian's folder and link settings; a folder chosen in Settings; name conflicts; linked folders. A sandboxed test app can read a file copied to the clipboard. 40 photos of 12 megapixels: 30 MB more memory, 10 MB after the pictures are freed | Paste by hand from a screenshot, a browser and Finder |
 | R03 | Signature and notarization | Passed | Apple accepted the app and the DMG. Gatekeeper accepts both with the mark of a downloaded file, and the ticket is attached to both | |
 | M01 | Markdown | Partly | Bold, italic, tasks, links, templates, midnight, encoded Obsidian links | Opening a link in Obsidian |
 | C01 | Chrome capture | Partly | 12 shared fixtures in Swift and JavaScript. Real Chrome: page, selection, form field, restricted page, 70,000 characters | The full path by hand |

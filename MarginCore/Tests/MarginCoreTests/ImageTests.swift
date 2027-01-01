@@ -57,6 +57,18 @@ import Testing
         #expect(ImageEmbed.resolve(embeds(embed)[0].target, from: path("Work/Plan.md"), in: listing) == image)
     }
 
+    @Test func aChosenFolderKeepsTheLinkSettings() throws {
+        let sandbox = try Sandbox()
+        try sandbox.write(#"{"attachmentFolderPath":"./img","newLinkFormat":"relative"}"#, to: ".obsidian/app.json")
+        try sandbox.write("", to: "Work/Plan.md")
+        for (folder, saved, embed) in [("Files/In", "Files/In/x.png", "![[../Files/In/x.png]]"), ("", "x.png", "![[../x.png]]")] {
+            let rules = sandbox.root.attachmentRules().saving(in: path(folder))
+            let image = try sandbox.root.addImage(Data([1]), named: "x.png", for: path("Work/Plan.md"), rules: rules)
+            #expect(image.string == saved)
+            #expect(rules.embed(image, in: path("Work/Plan.md"), listing: try sandbox.root.list()) == embed)
+        }
+    }
+
     @Test func neverReplacesAnImage() throws {
         let sandbox = try Sandbox()
         let rules = AttachmentRules()
